@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.6.4
+
+- Let the player draw alongside the boss for side hits and increased the precision and closing speed needed for rear hits.
+- Made the boss regain speed faster after rear hits and briefly open the gap after side hits.
+
 ## V1.6.3
 
 - Replaced the tonal asphalt squeal with a smoother rubber scuff.

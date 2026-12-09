@@ -1,4 +1,4 @@
-# Steelshift V1.6.3
+# Steelshift V1.6.4
 
 Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the factory gate, slab and coil yard, process towers, and maintenance workshop. The road continues beyond the bypass exit during the boss encounter. A chase takes about a minute.
 
@@ -31,7 +31,7 @@ To publish, push the project files to the repository root. In **Settings → Pag
 
 Green Boost pads give a burst of speed. Red road hazards slow the S-91 GT. An oil spill and a pile of fallen steel each have an independent chance to appear on a run. Oil temporarily weakens steering, and fallen steel obstructs one lane and costs speed on impact. Icon boards still mark loose slag, rough repairs, and the bypass exit.
 
-**Boss encounter.** You have 35 seconds to land five separate hits. Close in directly behind the boss for a rear hit, or steer firmly into its flank for a side hit. The boss picks up speed when you try to pass in the other lane. Let the cars separate before the next hit. Watch for the lane-change warning and track health and escape time on the HUD. Mission Complete shows your run time and best V1.6 win, with a record marker when you set a faster time. Mission Failed shows the reason for the loss and how many hits you landed.
+**Boss encounter.** You have 35 seconds to land five separate hits. Line up behind the boss and build enough closing speed for a rear hit, or draw alongside in the neighboring lane and steer firmly into its flank. The boss opens the gap briefly after a side hit, so move back into the neighboring lane to set up another pass. Watch for the lane-change warning and track health and escape time on the HUD. Mission Complete shows your run time and best V1.6 win, with a record marker when you set a faster time. Mission Failed shows the reason for the loss and how many hits you landed.
 
 ## Audio
 

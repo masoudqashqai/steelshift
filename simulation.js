@@ -5,12 +5,14 @@
   const config = game.config;
   const shoulderLimit = config.roadHalfWidth + 4.5;
   const impactTime = 0.45;
-  const bossCruiseSpeed = config.target.speed + 3;
-  const paceGap = 13;
-  const rearClosingSpeed = 7;
-  const rearAlignment = 1.45;
-  const sideImpactSpeed = 2.5;
+  const rearCruiseSpeed = config.target.speed + 8;
+  const flankCruiseSpeed = config.target.speed + 3;
+  const flankGap = 2.35;
+  const rearClosingSpeed = 8.5;
+  const rearAlignment = 1.2;
+  const sideImpactSpeed = 2.2;
   const hitCooldown = 0.72;
+  const sideRecoveryTime = 2.8;
   const laneChangeStart = 4.3;
   const laneChangeDuration = 1.35;
   const laneWarningLead = 1.15;
@@ -159,13 +161,17 @@
       const signaling = encounterTime >= laneChangeStart - laneWarningLead && change < 1;
       boss.warning = signaling ? Math.sign(boss.laneTo - boss.laneFrom) : 0;
 
-      // Protect the gap across lanes and return to cruise for an aligned rear approach.
+      // Defend the rear at cruise speed, then pace just ahead when the player pulls alongside.
       const gap = target.z - previousZ;
       const lateralGap = Math.abs((previousX + player.x) / 2 - target.x);
-      const outsideLane = smooth(clamp((lateralGap - rearAlignment) / 0.5, 0, 1));
-      const paceSpeed = Math.max(bossCruiseSpeed, player.speed + (paceGap - gap) * 1.65);
-      const goal = bossCruiseSpeed + (Math.min(config.maxSpeed + config.boost.speedBonus + 10, paceSpeed) - bossCruiseSpeed) * outsideLane;
-      const urgency = outsideLane * smooth(clamp((28 - gap) / 15, 0, 1));
+      const outsideLane = smooth(clamp((lateralGap - 1.45) / 0.65, 0, 1));
+      // A side impact opens a temporary gap before the next flank opportunity.
+      const recovery = Math.max(0, boss.cooldown - hitCooldown) / (sideRecoveryTime - hitCooldown);
+      const desiredGap = flankGap + 5 * recovery;
+      const paceSpeed = clamp(player.speed + (desiredGap - gap) * 1.8,
+        flankCruiseSpeed, config.maxSpeed + config.boost.speedBonus + 10);
+      const goal = rearCruiseSpeed + (paceSpeed - rearCruiseSpeed) * outsideLane;
+      const urgency = outsideLane * smooth(clamp((10 - gap) / 8, 0, 1));
       const closingSpeed = Math.max(0, player.speed - target.speed);
       const accelerate = boss.stagger > 0 && outsideLane < 0.5 ? 2 : 28 + Math.min(80, closingSpeed * 2.6) * urgency;
       const decelerate = boss.stagger > 0 ? 8 : 26;
@@ -175,12 +181,12 @@
     if (state.phase === "approach") target.z = Math.min(config.engagementDeadline, target.z);
   }
 
-  function damageBoss(state) {
+  function damageBoss(state, sideHit) {
     const { boss, player, target } = state;
     if (state.phase === "approach") engage(state);
     boss.hp -= 1;
-    boss.cooldown = hitCooldown;
-    boss.stagger = 0.72;
+    boss.cooldown = sideHit ? sideRecoveryTime : hitCooldown;
+    boss.stagger = sideHit ? 0.72 : 0.42;
     boss.hitFlash = 0.55;
     player.hitTimer = Math.max(impactTime, player.hitTimer);
     target.speed = Math.max(32, target.speed - 4.5);
@@ -250,7 +256,7 @@
         boss.contactX = target.x + (overlapLeft + overlapRight) / 2;
         boss.contactZ = target.z - targetHalfLength;
       }
-      damageBoss(state);
+      damageBoss(state, crossingSide);
     } else if (rearContact && closingSpeed > 0) {
       player.speed = Math.min(player.speed, Math.max(0, target.speed - 4.5));
     }
