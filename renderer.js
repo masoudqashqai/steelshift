@@ -861,22 +861,34 @@
     return { left, top, w, h: base - top };
   }
 
-  function trafficBounds(center, rear, x, widthMeters, art, bumperRow, passed) {
+  function trafficBounds(vehicle, dimensions, { art, bumperRow, size }, playerZ, project) {
+    const gap = vehicle.z - playerZ;
+    const center = project(Math.max(playerZ, vehicle.z));
+    const widthMeters = dimensions.width * size;
     const span = center.scale * widthMeters * trafficArtScale;
     const tall = span * art.height / art.width;
-    const centerX = center.x + x * center.scale;
-    const rearX = rear.x + x * rear.scale;
-    // Let long vehicles remain visible alongside after their rear bumper leaves the screen.
-    const rearWeight = Math.max(0, Math.min(1, (height + 14 - rear.y) / 32));
-    const drawX = centerX + (rearX - centerX) * rearWeight;
-    const alongsideBottom = height - Math.max(0, Math.min(16, 68 - tall));
-    const drawY = Math.min(rear.y, alongsideBottom - tall * (1 - bumperRow / art.height));
     const w = Math.round(span);
     const h = Math.round(tall);
-    const top = drawY - Math.round(h * bumperRow / art.height);
+    const left = Math.round(center.x + vehicle.x * center.scale - w / 2);
+    const playerHalfLength = vehicles.player.length / 2;
+    const rearContactGap = playerHalfLength + dimensions.length / 2;
+    const bumperOffset = Math.round(h * bumperRow / art.height);
+    const alongsideHeight = widthMeters * trafficArtScale * focalLength / followDistance * art.height / art.width;
+    const alongsideTop = height - Math.max(0, Math.min(16, 68 - alongsideHeight)) - Math.round(alongsideHeight);
+    let top;
+    if (gap >= rearContactGap) {
+      top = project(playerZ + gap - dimensions.length / 2).y - bumperOffset;
+    } else if (gap >= 0) {
+      const contactY = project(playerZ + playerHalfLength).y;
+      const alongsideBumper = alongsideTop + Math.round(alongsideHeight * bumperRow / art.height);
+      top = alongsideBumper + (contactY - alongsideBumper) * gap / rearContactGap - bumperOffset;
+    } else {
+      // Recede down the same lane at fixed size after the two centers pass.
+      top = alongsideTop + (height - alongsideTop) * (-gap / 6);
+    }
     return {
-      left: Math.round(drawX - w / 2),
-      top: Math.round(top + (height - top) * passed ** 2),
+      left,
+      top: Math.round(top),
       w,
       h
     };
@@ -973,26 +985,19 @@
     const last = camera.z + viewDistance;
     const onScreen = ({ z }) => z >= first && z <= last;
     const objects = roadside.filter(onScreen);
-    function addTraffic(vehicle, dimensions, art, bumperRow, size) {
+    function addTraffic(vehicle, dimensions, sprite) {
       if (vehicle.z > last) return;
-      const playerZ = state.player.z;
-      const halfLength = dimensions.length / 2;
-      const passed = Math.max(0, (playerZ - vehicle.z) / (followDistance - near));
-      // Keep the alongside projection as the sprite slides out of the viewport.
-      const drawZ = Math.max(playerZ, vehicle.z);
-      const bounds = trafficBounds(project(drawZ), project(Math.max(first, drawZ - halfLength)),
-        vehicle.x, dimensions.width * size, art, bumperRow, passed);
+      const bounds = trafficBounds(vehicle, dimensions, sprite, state.player.z, project);
       if (bounds.top >= height || bounds.top + bounds.h <= 0 ||
           bounds.left >= width || bounds.left + bounds.w <= 0) return;
-      objects.push({ z: vehicle.z - halfLength, art, bounds });
+      objects.push({ z: vehicle.z - dimensions.length / 2, art: sprite.art, bounds });
     }
 
     state.trucks.forEach((truck, index) => {
-      addTraffic(truck, vehicles.truck, truckSprites[index], 69, 1);
+      addTraffic(truck, vehicles.truck, { art: truckSprites[index], bumperRow: 69, size: 1 });
     });
     for (const car of state.traffic) {
-      const { art, bumperRow, size } = trafficSprites[car.style];
-      addTraffic(car, vehicles.traffic, art, bumperRow, size);
+      addTraffic(car, vehicles.traffic, trafficSprites[car.style]);
     }
     if (onScreen(state.target)) {
       const damage = encounter.health - state.boss.hp;
@@ -1052,7 +1057,7 @@
     }
 
     // Composite the rigid sprite above the pixel grid for subpixel vertical motion.
-    const amplitude = state.mode === "running" ? 0.12 * Math.min(1, state.player.speed / 18) : 0;
+    const amplitude = state.mode === "running" ? 0.16 + 0.09 * Math.min(1, state.player.speed / 18) : 0;
     const vibration = Math.sin(state.elapsed * 2 * Math.PI * 10) * amplitude;
     layer.style.left = `${100 * x / width}%`;
     layer.style.top = `${100 * y / height}%`;

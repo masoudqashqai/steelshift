@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.5.2
+
+- Anchored traffic to its lane and let each vehicle slide out at a fixed size after an overtake.
+- Made the rigid player sprite's 10 Hz engine vibration easier to see, with a peak of 0.25 logical pixels at driving speed.
+
 ## V1.5.1
 
 - Held traffic sprites at their alongside scale through the final visible frame of an overtake.
