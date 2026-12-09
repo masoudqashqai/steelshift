@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.6.7
+
+- Made rear hits count at lower closing speeds and with more room to line up the bumpers. Light taps and glancing scrapes still cause no damage.
+- Green Boost pads activate when any part of the S-91 GT overlaps them.
+
 ## V1.6.6
 
 - Fixed rear bumper contacts holding the player against the boss while the cars were separating.

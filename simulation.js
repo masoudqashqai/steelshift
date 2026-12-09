@@ -10,9 +10,9 @@
   // Keep the boss's rear bumper ahead of the player's center, with room for a flank hit.
   const minimumBossLead = config.vehicles.target.length / 2 + 0.15;
   const flankGap = 3;
-  const rearClosingSpeed = 8.5;
+  const rearClosingSpeed = 4.5;
   const rearReboundSpeed = rearClosingSpeed + 1.5;
-  const rearAlignment = 1.2;
+  const rearAlignment = 1.55;
   const sideImpactSpeed = 2.2;
   const hitCooldown = 0.72;
   const sideRecoveryTime = 2.8;
@@ -116,16 +116,18 @@
     return [Math.min(near, far), Math.max(near, far)];
   }
 
-  function crossesArea(player, previousX, previousZ, area) {
-    const [sideEntry, sideExit] = axisInterval(previousX - area.x, player.x - area.x, area.width / 2);
-    const [endEntry, endExit] = axisInterval(previousZ - area.z, player.z - area.z, area.length / 2);
+  function crossesArea(player, previousX, previousZ, area, footprint) {
+    const halfWidth = (area.width + (footprint?.width ?? 0)) / 2;
+    const halfLength = (area.length + (footprint?.length ?? 0)) / 2;
+    const [sideEntry, sideExit] = axisInterval(previousX - area.x, player.x - area.x, halfWidth);
+    const [endEntry, endExit] = axisInterval(previousZ - area.z, player.z - area.z, halfLength);
     return Math.max(0, sideEntry, endEntry) <= Math.min(1, sideExit, endExit);
   }
 
   function crossRoadFeatures(state, previousX, previousZ) {
     const { player } = state;
     for (const pad of state.boostPads) {
-      if (pad.collected || !crossesArea(player, previousX, previousZ, pad)) continue;
+      if (pad.collected || !crossesArea(player, previousX, previousZ, pad, config.vehicles.player)) continue;
       pad.collected = true;
       state.boostTime = config.boost.duration;
       player.speed = Math.min(config.maxSpeed + config.boost.speedBonus, player.speed + config.boost.speedBonus);

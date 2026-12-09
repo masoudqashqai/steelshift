@@ -1,4 +1,4 @@
-# Steelshift V1.6.6
+# Steelshift V1.6.7
 
 Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the factory gate, slab and coil yard, process towers, and maintenance workshop. The road continues beyond the bypass exit during the boss encounter. A chase takes about a minute.
 
@@ -43,4 +43,4 @@ The game runs on a 320 × 240 Canvas 2D surface with crisp 4:3 scaling. The road
 
 `config.js` defines the stage and vehicle data. `input.js`, `simulation.js`, `renderer.js`, and `audio.js` handle controls, the chase, the scene, and sound. `main.js` connects them to the HUD and the game loop.
 
-Run the boss contact regression tests with `node --test tests/boss-contact.test.cjs`.
+Run the gameplay regression tests with `node --test`.

@@ -68,20 +68,38 @@ for (const boosted of [false, true]) {
   });
 }
 
-for (const playerSpeed of [54.5, 56, 60]) {
+for (const playerSpeed of [54.5, 56]) {
   test(`full throttle recovers from a low closing-speed rear contact at ${playerSpeed} m/s`, () => {
     const { state, config, run } = encounter({ playerSpeed, gap: 4.336 });
     run(0.1);
-    if (playerSpeed <= 56) {
-      assert.equal(state.boss.hp, config.encounter.health, "a gentle initial nudge must not damage the boss");
-    }
+    assert.equal(state.boss.hp, config.encounter.health, "a gentle initial nudge must not damage the boss");
     run(8);
     assert.ok(state.boss.hp < config.encounter.health, "a fresh full-throttle re-approach must produce a damaging rear impact");
   });
 }
 
-test("an off-center rear scrape does not count as a deliberate rear hit", () => {
-  const { state, config, endClearance, tick } = encounter({ side: 1.3 });
+test("moderate rear impacts count with centered or partially overlapping bumpers", () => {
+  for (const side of [-1.4, 0, 1.4]) {
+    const { state, config, tick } = encounter({ playerSpeed: 60, side });
+    tick();
+    assert.equal(state.boss.hp, config.encounter.health - 1, `rear impact at lateral offset ${side} m`);
+    assert.equal(state.events.filter((event) => event === "bossHit").length, 1);
+  }
+});
+
+test("a short steering input can line up a damaging rear hit from either side", () => {
+  for (const direction of [-1, 1]) {
+    const { state, config, run, tick } = encounter({ playerSpeed: 60, gap: 6, side: direction * 2.3 });
+    run(0.1, { ...throttle, steer: -direction });
+    for (let frame = 0; frame < 36 && state.boss.hp === config.encounter.health; frame += 1) tick();
+    assert.equal(state.boss.hp, config.encounter.health - 1);
+    assert.ok(Math.abs(state.boss.contactZ - (state.target.z - config.vehicles.target.length / 2)) < 1e-8,
+      "the impact must land at the rear bumper before the cars draw alongside");
+  }
+});
+
+test("a glancing rear corner scrape does not damage the boss", () => {
+  const { state, config, endClearance, tick } = encounter({ side: 1.68 });
   tick();
   assert.equal(state.boss.hp, config.encounter.health);
   assert.equal(state.events.includes("bossHit"), false);
