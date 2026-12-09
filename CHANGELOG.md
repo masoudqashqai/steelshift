@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.6.5
+
+- Kept the boss visibly ahead during the fight by matching its pace at the minimum pursuit gap, including during Boost.
+- Tuned the gap in the neighboring lane to give the player room to line up a deliberate side hit.
+
 ## V1.6.4
 
 - Let the player draw alongside the boss for side hits and increased the precision and closing speed needed for rear hits.

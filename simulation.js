@@ -7,7 +7,9 @@
   const impactTime = 0.45;
   const rearCruiseSpeed = config.target.speed + 8;
   const flankCruiseSpeed = config.target.speed + 3;
-  const flankGap = 2.35;
+  // Keep the boss's rear bumper ahead of the player's center, with room for a flank hit.
+  const minimumBossLead = config.vehicles.target.length / 2 + 0.15;
+  const flankGap = 3;
   const rearClosingSpeed = 8.5;
   const rearAlignment = 1.2;
   const sideImpactSpeed = 2.2;
@@ -295,10 +297,13 @@
       car.z += car.speed * duration;
       resolveTrafficContact(state, car, config.vehicles.traffic, "trafficHit", previousX, previousZ);
     }
+    // Limit the swept path to the moving lead before testing bumper and flank contact.
+    const paceLimit = approach ? Infinity : target.z - minimumBossLead;
+    const paceLimited = player.z > paceLimit;
+    player.z = Math.min(player.z, paceLimit);
     resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ, duration);
-    // Keep an unqualified side pass from reversing the chase after solving real contact.
-    if (state.phase === "boss" && !boss.disabled && target.z <= player.z) target.z = player.z + 0.05;
     crossRoadFeatures(state, previousX, previousZ);
+    if (paceLimited && !boss.disabled) player.speed = Math.min(player.speed, target.speed);
     player.offRoad = Math.abs(player.x) > config.roadHalfWidth;
     state.elapsed += duration;
 
