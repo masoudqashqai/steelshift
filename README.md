@@ -1,20 +1,28 @@
 # Steelshift V2.1
 
-Steelshift is a two-stage arcade pursuit in Khuzestan. Drive the S-91 GT from the fictional Slab Yard Bypass to Khor Musa Terminal, an oil and petrochemical route inspired by the dry coast around Mahshahr. [Musa Bay reference](https://science.nasa.gov/earth/earth-observatory/musa-bay-iran-85354/)
+Steelshift is a two-stage pixel-art arcade pursuit set in Khuzestan, Iran. Drive the S-91 GT through a steelworks bypass and along the petrochemical coast, weaving through traffic to catch two fleeing targets.
 
-## Play offline
+**[Play Steelshift on GitHub Pages](https://masoudqashqai.github.io/steelshift/)**
 
-1. Keep `index.html`, `style.css`, `favicon.png`, and the `.js` files together in one folder.
-2. Double-click `index.html` to open it in a desktop browser at a `file://` URL.
-3. Press **Space** to start.
+## Stages
 
-## Play on GitHub Pages
+### Slab Yard Bypass
 
-Open the published game and press **Space**. [Play Steelshift](https://masoudqashqai.github.io/steelshift/)
+![The S-91 GT boosting past stacked steel slabs and coils at Slab Yard Bypass](docs/screenshots/slab-yard-bypass.png)
 
-To publish, push the project files to the repository root. In **Settings → Pages**, choose **Deploy from a branch**, select the branch with the game and **/(root)**, then save. GitHub serves the same static files under `/steelshift/`. [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+Chase the Bypass Interceptor past the steelworks gate, slab yard, and process towers. Get within 40 meters before the target reaches the 3.3 km exit, then land five hits within 35 seconds. A radio dispatch leads into the second stage.
 
-## Controls
+### Khor Musa Terminal
+
+![The S-91 GT closing in on the T-74 Breakwater near the coast with an oil drop warning on the HUD](docs/screenshots/khor-musa-terminal.png)
+
+Follow the coastal road past oil rigs, pipelines, tank farms, and Persian signs. Land seven hits on the T-74 Breakwater within 48 seconds and watch for its oil slicks. Take the right-lane ramp after the green Boost pad to jump across the service-road junction. The scenery draws on the coast around Mahshahr. [Musa Bay reference](https://science.nasa.gov/earth/earth-observatory/musa-bay-iran-85354/)
+
+## How to play
+
+Open the game in a desktop browser and press **Space** to start. To play offline, clone the repository or extract the ZIP, then open `index.html` directly in your browser. [Download ZIP](https://github.com/masoudqashqai/steelshift/archive/refs/heads/main.zip)
+
+### Controls
 
 | Action | Keys |
 | --- | --- |
@@ -25,24 +33,22 @@ To publish, push the project files to the repository root. In **Settings → Pag
 | Pause or resume | Escape |
 | Toggle sound | M or the Sound button |
 
-## Pursuit
-
-**Slab Yard Bypass.** Chase the first target past the steelworks gate, slab yard, process towers, and maintenance workshop. Get within 40 meters before the 3.3 km bypass exit, then land five separate hits within 35 seconds. A radio dispatch leads into the second stage.
-
-**Khor Musa Terminal.** Follow the coastal terminal road past rigs, pipelines, tank farms, and Persian signs. Close in on the T-74 Breakwater and land seven hits within 48 seconds. The boss can drop up to three oil slicks. When the warning appears, watch its lane and move aside to keep your speed and steering grip.
-
-Stay in the right lane after the Boost pad near the middle of Khor Musa Terminal to take the ramp across the service-road junction.
-
-Green Boost pads give a burst of speed when any part of the car crosses them. Red hazards slow the car. For a rear hit, line up behind the target and build closing speed. For a side hit, steer firmly into its flank from the neighboring lane. Light flank contact makes the boss pull forward, opening room for another attempt. The HUD tracks boss health and escape time. A loss lets you retry the current stage. After winning both stages, you can start the pursuit again from Slab Yard Bypass.
+Green Boost pads give a burst of speed and red hazards slow the car. Build closing speed for a rear hit or steer firmly into the target's flank from the neighboring lane. Watch boss health and escape time in the HUD. If you lose, you can retry the current stage. After winning both stages, **Space** starts a new pursuit.
 
 ## Audio
 
 Each route has its own original synth loop. Slab Yard Bypass uses a slow minor-key motif with factory ambience, and Khor Musa Terminal runs a darker bass line with a quicker beat. Both boss encounters crossfade into the same riff. Web Audio also synthesizes the engine, asphalt tire scrub, off-road grit, and event cues. The game remembers the sound setting when browser storage is available.
 
-## Implementation
+## Development
 
 The game runs on a 320 × 240 Canvas 2D surface with crisp 4:3 scaling. The road uses 20-meter segments and perspective projection. The browser interpolates the rendered positions between fixed 1/120-second simulation steps and displays the resolved contact frame on boss hits. Vehicles and scenery use original pixel artwork drawn locally by the renderer.
 
 `config.js` defines the stage and vehicle data. `input.js`, `simulation.js`, `renderer.js`, and `audio.js` handle controls, the chase, the scene, and sound. `main.js` connects them to the HUD and the game loop.
 
-Run the gameplay regression tests with `node --test`.
+Run the gameplay regression tests from the repository root with Node.js.
+
+```sh
+node --test
+```
+
+GitHub Pages serves the static game from the root of `main`. [Changelog](CHANGELOG.md)
