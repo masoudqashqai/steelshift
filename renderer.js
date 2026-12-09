@@ -57,7 +57,6 @@
     return canvas;
   }
 
-  const coupeBumperWidth = 30;
   const coupe = makeArt(64, 38, (box, poly) => {
     poly("#2b2828", 1, 33, 9, 29, 55, 29, 63, 33, 62, 37, 2, 37);
     box("#221f24", 5, 27, 9, 11);
@@ -207,6 +206,9 @@
     box("#a9896b", 22, 4, 2, 1);
   });
 
+  const poleX = -14.5;
+  const poleMeters = 3.8;
+  const poleWireRow = 7.5;
   const dryPole = makeArt(17, 39, (box) => {
     box("#a78765", 1, 37, 15, 2);
     box("#665848", 7, 3, 3, 36);
@@ -551,7 +553,7 @@
   place(slabStack, 17, 1320, 10.8);
   place(slabStack, 27, 1337, 11.4);
   for (let z = 37; z < length; z += 138) {
-    place(dryPole, -14.5, z, 3.8);
+    place(dryPole, poleX, z, poleMeters);
     poles.push(z);
   }
   for (let z = 2360; z < 2780; z += 38) place(chevron, 9.5, z, 3.5);
@@ -624,33 +626,63 @@
       b.x + b.scale * right, b.y, b.x + b.scale * left, b.y);
   }
 
+  function thinRoadStrip(context, color, points, offset, halfWidth) {
+    context.fillStyle = color;
+    context.beginPath();
+    const first = points[0];
+    context.moveTo(first.x + first.scale * (offset - halfWidth), first.y);
+    for (let i = 1; i < points.length; i++) {
+      const { x, y, scale } = points[i];
+      context.lineTo(x + scale * (offset - halfWidth), y);
+    }
+    for (let i = points.length - 1; i >= 0; i--) {
+      const { x, y, scale } = points[i];
+      context.lineTo(x + scale * (offset + halfWidth), y);
+    }
+    context.closePath();
+    context.fill();
+  }
+
   function drawRoad(context, camera, project) {
     const first = camera.z + near;
     let b = project(Math.ceil((camera.z + viewDistance) / segmentLength) * segmentLength);
+    const edges = [b];
+    const yardEdge = [];
+    const dashes = [];
     for (let z = b.z - segmentLength; z + segmentLength > first; z -= segmentLength) {
       const a = project(Math.max(z, first));
       const index = Math.floor(z / segmentLength);
       const darker = Math.floor(index / 2) % 2 !== 0;
+      const yard = z >= 740 && z < 1570;
+      edges.push(a);
+      if (yard) {
+        if (yardEdge.length === 0) yardEdge.push(b);
+        yardEdge.push(a);
+      }
       if (Math.round(a.y) > Math.round(b.y)) {
         rectangle(context, darker ? "#b99b75" : "#bea07b", 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
-        if (z >= 740 && z < 1570) {
+        if (yard) {
           roadStrip(context, darker ? "#ae8b68" : "#b39270", a, b, 31, 23.8);
-          roadStrip(context, "#9e7c5e", a, b, 10.1, 0.075);
         }
         roadStrip(context, "#9b795a", a, b, 0, roadHalfWidth + 0.75);
         roadStrip(context, darker ? "#454851" : "#4b4d55", a, b, 0, roadHalfWidth);
         for (const side of [-1, 1]) {
           roadStrip(context, darker ? "#474a52" : "#4d4f56", a, b, side * 3.0, 1.1);
-          roadStrip(context, "#bab6a0", a, b, side * (roadHalfWidth - 0.26), 0.068);
         }
       }
       const dashStart = Math.max(a.z, z + 3);
       const dashEnd = z + 11;
       if (dashEnd > dashStart) {
-        roadStrip(context, "#d8c486", project(dashStart), project(dashEnd), 0, 0.079);
+        dashes.push([project(dashStart), project(dashEnd)]);
       }
       b = a;
     }
+    // Keep pixel coverage for markings thinner than one logical pixel.
+    for (const side of [-1, 1]) {
+      thinRoadStrip(context, "#bab6a0", edges, side * (roadHalfWidth - 0.26), 0.068);
+    }
+    if (yardEdge.length) thinRoadStrip(context, "#9e7c5e", yardEdge, 10.1, 0.075);
+    for (const dash of dashes) thinRoadStrip(context, "#d8c486", dash, 0, 0.079);
   }
 
   function drawDeadlineStripe(context, camera, project) {
@@ -727,24 +759,66 @@
     }
   }
 
-  function drawWires(context, camera, project) {
+  function spriteBounds(point, x, meters, art, rearBumper = false) {
+    const span = point.scale * meters;
+    const tall = span * art.height / art.width;
+    const center = point.x + x * point.scale;
+    const left = Math.round(center - span / 2);
+    const w = Math.round(center + span / 2) - left;
+    const base = Math.round(point.y);
+    if (rearBumper) {
+      // Row 20 is the visible rear bumper of the boss sprite.
+      const h = Math.round(tall);
+      return { left, top: base - Math.round(h * 20 / art.height), w, h };
+    }
+    const top = Math.round(point.y - tall);
+    return { left, top, w, h: base - top };
+  }
+
+  function drawWires(context, camera, project, poleBounds) {
     const first = camera.z + near;
     const last = camera.z + viewDistance;
+    const wireHeight = (dryPole.height - poleWireRow) * poleMeters / dryPole.width;
+    function wirePoint(z, sag) {
+      const { x, y, scale } = project(z);
+      return { x: x + poleX * scale, y: y - (wireHeight - sag) * scale };
+    }
+    function attachmentOffset(z) {
+      const bounds = poleBounds.get(z);
+      if (!bounds) return { x: 0, y: 0 };
+      const { left, top, w, h } = bounds;
+      const point = wirePoint(z, 0);
+      return {
+        x: left + Math.round(w / 2) - point.x,
+        y: top + Math.round(h * poleWireRow / dryPole.height) - point.y
+      };
+    }
+
     context.strokeStyle = "#8f7d64";
     context.lineWidth = 0.65;
     for (let i = 1; i < poles.length; i++) {
       const start = poles[i - 1];
       const end = poles[i];
-      if (end < first || start > last) continue;
-      context.beginPath();
-      for (let n = 0; n <= 10; n++) {
-        const t = n / 10;
-        const z = start + (end - start) * t;
-        if (z < first) continue;
-        const point = project(z);
-        const sag = 4 * t * (1 - t) * 1.4;
-        context.lineTo(Math.round(point.x - 14.5 * point.scale), Math.round(point.y - (7.15 - sag) * point.scale));
+      const from = Math.max(start, first);
+      const to = Math.min(end, last);
+      if (from >= to) continue;
+      const startOffset = attachmentOffset(start);
+      const endOffset = attachmentOffset(end);
+      function cablePoint(z) {
+        const t = (z - start) / (end - start);
+        const { x, y } = wirePoint(z, 4 * t * (1 - t) * 1.4);
+        return [
+          x + startOffset.x * (1 - t) + endOffset.x * t,
+          y + startOffset.y * (1 - t) + endOffset.y * t
+        ];
       }
+      context.beginPath();
+      context.moveTo(...cablePoint(from));
+      for (let n = 1; n < 10; n++) {
+        const z = start + (end - start) * n / 10;
+        if (z > from && z < to) context.lineTo(...cablePoint(z));
+      }
+      context.lineTo(...cablePoint(to));
       context.stroke();
     }
   }
@@ -783,7 +857,7 @@
     }
   }
 
-  function drawWorld(context, state, camera, project) {
+  function drawWorld(context, state, camera, project, poleBounds) {
     const first = camera.z + near;
     const last = camera.z + viewDistance;
     const onScreen = ({ z }) => z >= first && z <= last;
@@ -806,17 +880,13 @@
 
     objects.sort((a, b) => b.z - a.z);
     for (const { z, x, meters, art, target, smooth } of objects) {
-      const point = project(z);
-      const w = Math.round(point.scale * meters);
-      const h = Math.round(w * art.height / art.width);
-      const centerX = Math.round(point.x + x * point.scale);
-      if (w < 1 || h < 1 || centerX + w / 2 < 0 || centerX - w / 2 > width) continue;
-      // Row 20 is the visible rear bumper of the boss sprite.
-      const top = Math.round(point.y) - (target ? Math.round(h * 20 / art.height) : h);
+      const { left, top, w, h } = art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, target);
+      if (w < 1 || h < 1 || left + w < 0 || left > width) continue;
       if (smooth) context.imageSmoothingEnabled = true;
-      context.drawImage(art, Math.round(centerX - w / 2), top, w, h);
+      context.drawImage(art, left, top, w, h);
       if (smooth) context.imageSmoothingEnabled = false;
       if (target) {
+        const centerX = left + Math.round(w / 2);
         if (state.phase === "boss") drawTargetEffects(context, state, centerX, top, w, h);
         if (!state.boss.disabled && z - state.player.z < 240) {
           polygon(context, "#713c37", centerX - 5, top - 8, centerX + 5, top - 8, centerX, top - 2);
@@ -847,27 +917,34 @@
     }
   }
 
-  function drawPlayerBody(context, state, front, centerX, throttle) {
-    const player = state.player;
-    const rough = player.offRoad || player.roughTimer > 0;
-    const vibration = rough || state.boostTime > 0 ? 1 : Math.max(throttle * 0.55, Math.min(0.55, player.speed / 110));
-    const bob = Math.round(Math.sin(state.elapsed * 34) * vibration);
-    const bumperWidth = Math.round(front.scale * vehicles.player.width);
-    const x = Math.round(front.x);
-    const y = Math.round(front.y);
-    const bodyHeight = coupe.height + bob;
-    // Keep the first row at the front bumper as the rear follows the body projection and vibration.
-    context.save();
-    context.transform(bumperWidth / coupeBumperWidth, 0, (Math.round(centerX) - x) / bodyHeight, 1, x, y);
-    context.drawImage(coupe, -coupe.width / 2, 0, coupe.width, bodyHeight);
-    context.restore();
+  function drawPlayerBody(context, front) {
+    // The first row of the native sprite is the front bumper.
+    context.drawImage(coupe, Math.round(front.x - coupe.width / 2), Math.round(front.y));
+  }
+
+  function interpolateRenderState(state, previous, fraction) {
+    const mix = (from, to) => from + (to - from) * fraction;
+    const placeVehicle = (current, prior) => ({
+      ...current,
+      x: mix(prior.x, current.x),
+      z: mix(prior.z, current.z)
+    });
+    return {
+      ...state,
+      player: placeVehicle(state.player, previous.player),
+      target: placeVehicle(state.target, previous.target),
+      trucks: state.trucks.map((vehicle, i) => placeVehicle(vehicle, previous.trucks[i])),
+      traffic: state.traffic.map((vehicle, i) => placeVehicle(vehicle, previous.traffic[i])),
+      elapsed: mix(previous.elapsed, state.elapsed)
+    };
   }
 
   function create(canvas) {
     const context = canvas.getContext("2d", { alpha: false });
     context.imageSmoothingEnabled = false;
 
-    function draw(state, throttle = 0) {
+    function draw(current, previous, fraction) {
+      const state = previous ? interpolateRenderState(current, previous, fraction) : current;
       const { player } = state;
       const roadAtPlayer = sampleRoad(player.z);
       const camera = {
@@ -882,18 +959,24 @@
         return { z, scale, x: width / 2 + tilt * scale, y: horizon + cameraHeight * scale };
       }
 
+      const poleBounds = new Map();
+      for (const z of poles) {
+        if (z >= camera.z + near && z <= camera.z + viewDistance) {
+          poleBounds.set(z, spriteBounds(project(z), poleX, poleMeters, dryPole));
+        }
+      }
       sky(context, camera.heading, player.x, state.elapsed);
       drawRoad(context, camera, project);
       drawSurfaceFeatures(context, state, camera, project);
       drawDeadlineStripe(context, camera, project);
-      drawWires(context, camera, project);
-      drawWorld(context, state, camera, project);
+      drawWires(context, camera, project, poleBounds);
+      drawWorld(context, state, camera, project, poleBounds);
       const point = project(player.z);
       const x = point.x + player.x * point.scale;
       drawPlayerEffects(context, state, x, point.y);
       const front = project(player.z + vehicles.player.length / 2);
       front.x += player.x * front.scale;
-      drawPlayerBody(context, state, front, x, throttle);
+      drawPlayerBody(context, front);
       drawContactSparks(context, state.boss, camera, project);
     }
 

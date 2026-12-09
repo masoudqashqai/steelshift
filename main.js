@@ -52,6 +52,7 @@
   let muted = readPreference(soundKey) === "1";
   let bestTime = Number(readPreference(bestKey));
   let previousTime = null;
+  let previousPose = null;
   let accumulated = 0;
   let shownMode;
   let shownPhase;
@@ -111,6 +112,7 @@
     state.mode = "paused";
     controls.clear();
     resetFrameClock();
+    scene.draw(state);
     updateHud();
     updatePanel();
     updateAudio();
@@ -118,7 +120,19 @@
 
   function resetFrameClock() {
     previousTime = null;
+    previousPose = null;
     accumulated = 0;
+  }
+
+  function capturePose({ player, target, trucks, traffic, elapsed }) {
+    const position = ({ x, z }) => ({ x, z });
+    return {
+      player: position(player),
+      target: position(target),
+      trucks: trucks.map(position),
+      traffic: traffic.map(position),
+      elapsed
+    };
   }
 
   function updatePanel() {
@@ -237,12 +251,20 @@
       accumulated += delta;
       while (accumulated >= step && state.mode === "running") {
         const previousHealth = state.boss.hp;
+        previousPose = capturePose(state);
         simulation.step(state, controls.drive, step);
         accumulated -= step;
         // Present the resolved contact pose before advancing past the impact.
-        if (state.boss.hp < previousHealth) break;
+        if (state.boss.hp < previousHealth) {
+          previousPose = null;
+          break;
+        }
       }
-      scene.draw(state, controls.drive.throttle);
+      if (previousPose && state.mode === "running") {
+        scene.draw(state, previousPose, accumulated / step);
+      } else {
+        scene.draw(state);
+      }
       updateHud();
       updatePanel();
       updateAudio();

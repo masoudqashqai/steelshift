@@ -1,5 +1,11 @@
 # Changelog
 
+## V1.4.1
+
+- Anchored the rigid S-91 GT sprite at its projected front bumper and removed body vibration.
+- Interpolated the camera and moving vehicles between simulation steps while preserving the resolved boss impact frame.
+- Joined wire ends to the projected pole artwork, clipped wires at the viewing bounds, and retained subpixel coverage for thin road markings.
+
 ## V1.4
 
 - Redrew the S-91 GT as one shaded daylight sprite with an anchored front bumper.
