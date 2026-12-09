@@ -36,7 +36,7 @@
   const resultBest = byId("result-best");
 
   const panels = {
-    ready: ["Pursuit ready", `Close to ${config.encounter.range} m, then land ${config.encounter.health} clean rear hits in ${config.encounter.duration} s.`, "Start chase", "Space"],
+    ready: ["Pursuit ready", `Close to ${config.encounter.range} m, then land ${config.encounter.health} rear or side hits in ${config.encounter.duration} s.`, "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
     won: ["Mission complete", "The target has stopped.", "Run again", "Space"],
     lost: ["Mission failed", "The target reached the exit before engagement.", "Retry chase", "Space"],
@@ -45,7 +45,7 @@
   const step = 1 / 120;
   const kmhPerMeterPerSecond = 3.6;
   const soundKey = "steelshift.soundMuted";
-  const bestKey = "steelshift.v1.5.bestTime";
+  const bestKey = "steelshift.v1.6.bestTime";
   const scene = renderer.create(canvas);
   const sound = audio.create();
   const controls = input.create({ start, pause: togglePause, sound: toggleSound });
@@ -57,7 +57,7 @@
   let accumulated = 0;
   let shownMode;
   let shownPhase;
-  let shownBoost = false;
+  let shownPower;
 
   if (!Number.isFinite(bestTime) || bestTime <= 0) bestTime = null;
   updateSoundButton();
@@ -189,16 +189,17 @@
     const isBoss = state.phase === "boss";
     const isResult = state.mode === "won" || state.mode === "lost";
     const targetGap = target.z - player.z;
-    const boostActive = state.boostTime > 0;
+    const power = player.roughTimer > 0 || player.slipTimer > 0 ? "slow" : state.boostTime > 0 ? "boost" : "";
     if (shownPhase !== state.phase) {
       shownPhase = state.phase;
       hud.classList.toggle("is-boss", isBoss);
       hudHealth.hidden = !isBoss;
     }
-    if (shownBoost !== boostActive) {
-      shownBoost = boostActive;
-      speedLabel.textContent = boostActive ? "Boost" : "Speed";
-      speedLabel.parentElement.classList.toggle("is-boosting", boostActive);
+    if (shownPower !== power) {
+      shownPower = power;
+      speedLabel.textContent = power === "slow" ? "Slow" : power === "boost" ? "Boost" : "Speed";
+      speedLabel.parentElement.classList.toggle("is-boosting", power === "boost");
+      speedLabel.parentElement.classList.toggle("is-slowed", power === "slow");
     }
     speed.textContent = Math.round(player.speed * kmhPerMeterPerSecond);
     displayDistance(targetGap, gap, gapUnit);
@@ -239,7 +240,8 @@
     const { player } = state;
     const { throttle, brake } = controls.drive;
     const speedFactor = Math.min(1, player.speed / 55);
-    const scrub = speedFactor * Math.max(player.offRoad ? 0.72 : 0, brake * 0.48 + Math.abs(player.steer) * 0.52);
+    const rough = player.offRoad || player.slipTimer > 0;
+    const scrub = speedFactor * Math.max(rough ? 0.72 : 0, brake * 0.48 + Math.abs(player.steer) * 0.52);
     sound.setScene(state.mode, state.phase);
     sound.update({ speed: player.speed, throttle, scrub });
     for (const event of state.events.splice(0)) sound.play(event);

@@ -166,7 +166,7 @@
   function makeCue(context, event) {
     const duration = {
       engage: 0.31, boost: 0.46, truckHit: 0.28, trafficHit: 0.21, bossHit: 0.37,
-      slag: 0.39, repair: 0.29, win: 0.93, lose: 0.75,
+      slag: 0.39, repair: 0.29, oil: 0.28, steelSpill: 0.36, win: 0.93, lose: 0.75,
     }[event];
     if (!duration) return null;
     const buffer = context.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
@@ -197,10 +197,18 @@
         const chatter = 0.58 + 0.42 * Math.sin(tau * (29 * time - 16 * time * time)) ** 2;
         return (0.65 * grit + 0.48 * spark) * Math.exp(-time * 9) * chatter;
       });
-    } else if (event === "repair") {
+    } else if (event === "oil") {
+      let wash = 0;
+      write(samples, 0, duration, 0.42, (time, position) => {
+        wash += (noise() - wash) * 0.19;
+        const glide = Math.sin(tau * (390 * time - 580 * time * time));
+        return (wash * 0.36 + glide * 0.28) * Math.sin(Math.PI * position) ** 2;
+      });
+    } else if (event === "repair" || event === "steelSpill") {
+      const pitchScale = event === "steelSpill" ? 1.65 : 1;
       for (const [at, pitch, level] of [[0, 77, 0.39], [0.07, 53, 0.53], [0.15, 69, 0.37]]) {
         write(samples, at, 0.13, level, (time) =>
-          (0.69 * Math.sin(tau * pitch * time) + 0.34 * noise()) * Math.exp(-time * 32));
+          (0.69 * Math.sin(tau * pitch * pitchScale * time) + 0.34 * noise()) * Math.exp(-time * 32));
       }
     } else {
       const solid = event === "bossHit";
@@ -316,7 +324,14 @@
         scrubNoise = context.createBuffer(1, sampleRate, sampleRate);
         const noise = noiseGenerator();
         const samples = scrubNoise.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) samples[i] = noise();
+        let tread = 0;
+        let low = 0;
+        for (let i = 0; i < samples.length; i++) {
+          tread += (noise() - tread) * 0.24;
+          low += (tread - low) * 0.018;
+          const pulse = 0.86 + 0.14 * Math.cos(tau * 17 * i / sampleRate);
+          samples[i] = (tread - low) * pulse;
+        }
       }
       const when = Math.max(context.currentTime + 0.01, nextStart);
       const gate = context.createGain();
@@ -340,14 +355,14 @@
 
       const tireFilter = context.createBiquadFilter();
       tireFilter.type = "bandpass";
-      tireFilter.Q.value = 1.65;
-      tireFilter.frequency.value = 1830;
+      tireFilter.Q.value = 0.7;
+      tireFilter.frequency.value = 830;
       const tireGain = context.createGain();
       tireGain.gain.value = 0;
       tireFilter.connect(tireGain).connect(gate);
       const tire = loop(scrubNoise, tireFilter, when);
 
-      transport = { gate, when, musicBus, motor, sub, motorFilter, motorGain, tireGain, voices: new Set(),
+      transport = { gate, when, musicBus, motor, sub, motorFilter, motorGain, tireFilter, tireGain, voices: new Set(),
         sources: [motor, sub, tire], nodes: [gate, musicBus, motorFilter, motorGain, tireFilter, tireGain] };
       startMusic(transport, phase, when, offset);
     }
@@ -402,7 +417,8 @@
       transport.sub.frequency.setTargetAtTime(pitch * 0.5, now, 0.06);
       transport.motorFilter.frequency.setTargetAtTime(260 + ratio * 560 + throttle * 220, now, 0.07);
       transport.motorGain.gain.setTargetAtTime(0.012 + 0.021 * ratio + 0.025 * throttle, now, 0.06);
-      transport.tireGain.gain.setTargetAtTime(scrub * 0.14, now, 0.05);
+      transport.tireFilter.frequency.setTargetAtTime(620 + ratio * 420 + scrub * 180, now, 0.06);
+      transport.tireGain.gain.setTargetAtTime(scrub * 0.22, now, 0.035);
     }
 
     function play(event) {
@@ -411,7 +427,7 @@
       const buffer = cues.get(event);
       if (!buffer) return;
       const now = context.currentTime;
-      if (transport && ["boost", "bossHit", "slag", "repair"].includes(event)) {
+      if (transport && ["boost", "bossHit", "slag", "repair", "oil", "steelSpill"].includes(event)) {
         const volume = transport.musicBus.gain;
         volume.cancelScheduledValues(now);
         volume.setValueAtTime(volume.value, now);

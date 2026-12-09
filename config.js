@@ -65,5 +65,9 @@
       { type: "slag", x: -3.1, z: 1172, width: 4, length: 28, speedFactor: 0.72 },
       { type: "repair", x: 3.05, z: 2145, width: 4, length: 42, speedFactor: 0.8 },
     ],
+    optionalTraps: [
+      { type: "oil", x: -3, z: 1440, width: 4.1, length: 13, speedFactor: 0.88, slipDuration: 0.95 },
+      { type: "steelSpill", x: 3, z: 1825, width: 4.2, length: 8, speedFactor: 0.56 },
+    ],
   };
 })();

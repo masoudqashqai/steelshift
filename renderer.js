@@ -263,12 +263,37 @@
   const trafficArtScale = coupe.width * followDistance / (focalLength * vehicles.player.width);
 
   const boostIcon = makeArt(17, 22, (box, poly) => {
-    box("#535c55", 2, 19, 13, 2);
-    box("#2d776d", 4, 17, 9, 2);
-    poly("#1b6661", 8, 0, 16, 7, 16, 11, 8, 17, 0, 11, 0, 7);
-    poly("#78eacb", 8, 2, 14, 8, 14, 10, 8, 15, 2, 10, 2, 8);
-    poly("#245759", 8, 4, 5, 10, 8, 10, 7, 14, 12, 8, 9, 8, 10, 4);
+    box("#305337", 2, 19, 13, 2);
+    box("#378143", 4, 17, 9, 2);
+    poly("#226333", 8, 0, 16, 7, 16, 11, 8, 17, 0, 11, 0, 7);
+    poly("#81ed84", 8, 2, 14, 8, 14, 10, 8, 15, 2, 10, 2, 8);
+    poly("#305c37", 8, 4, 5, 10, 8, 10, 7, 14, 12, 8, 9, 8, 10, 4);
     box("#d8f4ce", 8, 2, 2, 2);
+  });
+
+  const oilSpill = makeArt(64, 34, (box, poly) => {
+    poly("#a6383b", 0, 17, 9, 8, 19, 9, 27, 2, 46, 3, 61, 10, 56, 17, 64, 23, 55, 30,
+      37, 29, 29, 34, 12, 30, 3, 26, 7, 21);
+    poly("#26242b", 3, 17, 10, 10, 20, 11, 28, 4, 45, 5, 58, 11, 53, 17, 61, 23, 54, 28,
+      37, 27, 29, 32, 13, 28, 6, 25, 10, 21);
+    poly("#151922", 10, 16, 22, 14, 28, 7, 43, 7, 52, 12, 47, 21, 53, 24, 28, 29, 14, 26);
+    box("#626276", 22, 12, 13, 1);
+    box("#555f6c", 30, 9, 11, 1);
+    box("#4a4b60", 35, 21, 10, 2);
+    box("#e86a68", 10, 9, 8, 1);
+    box("#e86a68", 37, 28, 9, 1);
+  });
+
+  const droppedSteel = makeArt(64, 29, (box, poly) => {
+    poly("#502c31", 1, 21, 16, 15, 59, 15, 64, 24, 54, 28, 5, 28);
+    poly("#3c464b", 0, 17, 14, 7, 31, 10, 29, 20, 18, 26, 0, 23);
+    poly("#9fa8a8", 0, 17, 14, 7, 31, 10, 17, 19);
+    poly("#545c61", 20, 10, 26, 1, 59, 4, 53, 13, 53, 19, 20, 16);
+    poly("#b0b6b3", 20, 10, 26, 1, 59, 4, 53, 13);
+    poly("#465054", 25, 21, 39, 12, 63, 17, 62, 24, 42, 28, 25, 26);
+    poly("#828d8e", 25, 21, 39, 12, 63, 17, 43, 23);
+    box("#cb5b56", 2, 24, 7, 2);
+    box("#d76a62", 49, 24, 8, 2);
   });
 
   const scrub = makeArt(15, 10, (box, poly) => {
@@ -804,9 +829,9 @@
       const start = z - depth / 2;
       const end = z + depth / 2;
       if (end < first || start > last) continue;
-      band("#b4f1cb", x, span, start, end);
-      band("#16545a", x, span - 0.3, start + 0.55, end - 0.55);
-      band("#289087", x, span - 0.68, start + 0.85, end - 0.85);
+      band("#a8ed91", x, span, start, end);
+      band("#205632", x, span - 0.3, start + 0.55, end - 0.55);
+      band("#368e45", x, span - 0.68, start + 0.85, end - 0.85);
       for (const center of [z - 4.7, z, z + 4.7]) {
         if (center - 1.55 < first || center + 2.45 > last) continue;
         const tail = project(center - 1.55);
@@ -814,7 +839,7 @@
         const tip = project(center + 2.45);
         const notch = project(center + 0.45);
         const half = span * 0.32;
-        polygon(context, "#e4f8d7",
+        polygon(context, "#d5fac2",
           tail.x + (x - half) * tail.scale, tail.y,
           shoulders.x + (x - half) * shoulders.scale, shoulders.y,
           tip.x + x * tip.scale, tip.y,
@@ -828,18 +853,38 @@
       const start = z - depth / 2;
       const end = z + depth / 2;
       if (end < first || start > last) continue;
+      if (type === "oil") {
+        for (let row = 0; row < oilSpill.height; row++) {
+          const back = Math.min(last, end - depth * row / oilSpill.height);
+          const front = Math.max(first, end - depth * (row + 1) / oilSpill.height);
+          if (front >= back) continue;
+          const top = Math.round(project(back).y);
+          const rows = Math.round(project(front).y) - top;
+          if (rows < 1) continue;
+          const point = project((front + back) / 2);
+          const w = Math.round(span * point.scale);
+          const left = Math.round(point.x + x * point.scale - w / 2);
+          if (w >= 1) context.drawImage(oilSpill, 0, row, oilSpill.width, 1, left, top, w, rows);
+        }
+        continue;
+      }
+      if (type === "steelSpill") {
+        band("#a64143", x, span, start, end);
+        band("#502d33", x, span - 0.26, start + 0.35, end - 0.35);
+        continue;
+      }
       const slag = type === "slag";
-      band(slag ? "#b36e53" : "#b19769", x, span, start, end);
-      band(slag ? "#593c39" : "#514e4d", x, span - 0.25, start + 0.35, end - 0.35);
+      band("#a94f4d", x, span, start, end);
+      band(slag ? "#593c39" : "#514449", x, span - 0.25, start + 0.35, end - 0.35);
       for (let offset = 1, index = 0; offset < depth - 2; offset += 2.9, index++) {
         const stripe = start + offset;
         const drift = ((index * 17) % 9 - 4) * 0.29;
-        const tint = index % 2 ? (slag ? "#a56b53" : "#75685a") : (slag ? "#815047" : "#3b3d42");
+        const tint = index % 2 ? (slag ? "#aa6760" : "#826063") : (slag ? "#815047" : "#563b42");
         band(tint, slag ? x + drift : x, slag ? 0.5 + index % 3 * 0.25 : span - 0.5, stripe, stripe + (slag ? 1.9 : 0.78));
       }
       for (const side of [-1, 1]) {
         for (let stripe = start + 0.45; stripe < end - 1; stripe += 5.4) {
-          band("#efbc7c", x + side * (span / 2 - 0.13), 0.23, stripe, stripe + 2.2);
+          band("#ec7770", x + side * (span / 2 - 0.13), 0.23, stripe, stripe + 2.2);
         }
       }
     }
@@ -1017,6 +1062,12 @@
     for (const pad of state.boostPads) {
       if (!pad.collected && onScreen(pad)) objects.push({ ...pad, art: boostIcon, meters: 2.25 });
     }
+    for (const hazard of state.hazards) {
+      if (hazard.type !== "steelSpill") continue;
+      const z = hazard.z - hazard.length / 2;
+      const pile = { z, x: hazard.x, art: droppedSteel, meters: hazard.width };
+      if (onScreen(pile)) objects.push(pile);
+    }
 
     objects.sort((a, b) => b.z - a.z);
     for (const { z, x, meters, art, target, smooth, bounds } of objects) {
@@ -1058,7 +1109,7 @@
       for (const side of [-1, 1]) {
         for (let i = 0; i < 3; i++) {
           const phase = (state.elapsed * 9 + i / 3) % 1;
-          rectangle(context, i % 2 ? "#76cdb5" : "#95dbbe", x + side * (18 + i * 5), y + 7 + phase * 16, 1, 3 + phase * 4);
+          rectangle(context, i % 2 ? "#73d077" : "#9de68b", x + side * (18 + i * 5), y + 7 + phase * 16, 1, 3 + phase * 4);
         }
       }
     }

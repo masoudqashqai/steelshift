@@ -146,7 +146,8 @@ canvas:focus { outline: none; }
 }
 
 .hud-speed .reading { color: var(--mint); }
-.hud-speed.is-boosting .hud-label, .hud-speed.is-boosting .reading { color: #ffd58a; }
+.hud-speed.is-boosting .hud-label, .hud-speed.is-boosting .reading { color: #a6ee93; }
+.hud-speed.is-slowed .hud-label, .hud-speed.is-slowed .reading { color: #ff887f; }
 
 .unit {
   color: #c4cec5;

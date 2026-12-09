@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.6
+
+- Added damaging side impacts to the boss encounter, with sparks at the point of contact.
+- Colored Boost pads green and slowdown hazards red.
+- Added independent optional oil spills and fallen steel. Oil weakens steering, while steel costs speed on impact.
+- Reworked the tire slide sound and added cues for both new hazards.
+
 ## V1.5.4
 
 - Replaced the slab trailer sprites with compact rigid cargo trucks and aligned the new rear bumper art with the existing collision footprint.

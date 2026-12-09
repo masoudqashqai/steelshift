@@ -9,6 +9,7 @@
   const paceGap = 13;
   const rearClosingSpeed = 7;
   const rearAlignment = 1.45;
+  const sideImpactSpeed = 2.5;
   const hitCooldown = 0.72;
   const laneChangeStart = 4.3;
   const laneChangeDuration = 1.35;
@@ -17,11 +18,11 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const smooth = (fraction) => fraction * fraction * (3 - 2 * fraction);
 
-  function createState() {
+  function createState(random = Math.random) {
     return {
       mode: "ready",
       phase: "approach",
-      player: { x: 0, z: 0, speed: 0, steer: 0, offRoad: false, hitTimer: 0, roughTimer: 0 },
+      player: { x: 0, z: 0, speed: 0, steer: 0, offRoad: false, hitTimer: 0, roughTimer: 0, slipTimer: 0 },
       target: { ...config.target },
       trucks: config.trucks.map((truck) => ({ ...truck })),
       traffic: config.traffic.map((vehicle) => ({ ...vehicle })),
@@ -44,7 +45,8 @@
       events: [],
       elapsed: 0,
       boostPads: config.boostPads.map((pad) => ({ ...pad, collected: false })),
-      hazards: config.hazards.map((hazard) => ({ ...hazard, triggered: false })),
+      hazards: [...config.hazards, ...config.optionalTraps.filter(() => random() < 0.5)]
+        .map((hazard) => ({ ...hazard, triggered: false })),
       boostTime: 0,
     };
   }
@@ -63,9 +65,10 @@
 
     const acceleration = engine - drag - braking - terrainDrag - speedRecovery;
     player.speed = clamp(player.speed + acceleration * dt, 0, Math.max(speedLimit, player.speed));
-    player.steer += clamp(input.steer - player.steer, -8 * dt, 8 * dt);
+    const grip = player.slipTimer > 0 ? 0.45 : 1;
+    player.steer += clamp(input.steer - player.steer, -8 * dt * grip, 8 * dt * grip);
 
-    const steeringSpeed = Math.min(11, player.speed * 0.2);
+    const steeringSpeed = Math.min(11, player.speed * 0.2) * grip;
     const bendDrift = curve * Math.min(1, speedRatio) ** 2 * 3.8;
     player.x = clamp(player.x + (player.steer * steeringSpeed - bendDrift) * dt, -shoulderLimit, shoulderLimit);
     player.z += player.speed * dt;
@@ -127,6 +130,7 @@
       if (hazard.triggered || !crossesArea(player, previousX, previousZ, hazard)) continue;
       hazard.triggered = true;
       player.roughTimer = 0.62;
+      if (hazard.slipDuration) player.slipTimer = hazard.slipDuration;
       player.speed *= hazard.speedFactor;
       state.events.push(hazard.type);
     }
@@ -192,13 +196,14 @@
     }
   }
 
-  function resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ) {
+  function resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ, dt) {
     const { boss, player, target } = state;
     const playerHalfWidth = config.vehicles.player.width / 2;
     const targetHalfWidth = config.vehicles.target.width / 2;
     const targetHalfLength = config.vehicles.target.length / 2;
     const sideClearance = playerHalfWidth + targetHalfWidth;
-    const endClearance = config.vehicles.player.length / 2 + targetHalfLength;
+    const playerHalfLength = config.vehicles.player.length / 2;
+    const endClearance = playerHalfLength + targetHalfLength;
     const previousSide = previousX - previousTargetX;
     const previousEnd = previousZ - previousTargetZ;
     const side = player.x - target.x;
@@ -222,20 +227,29 @@
     const contactSide = previousSide + (side - previousSide) * contact;
     const rearContact = endContact && contactEnd <= 0;
     const closingSpeed = player.speed - target.speed;
+    const direction = Math.sign(contactSide) || Math.sign(previousSide) || 1;
+    const crossingSide = !endContact && direction * previousSide >= sideClearance - 1e-8 &&
+      direction * (player.x - previousX) < -sideImpactSpeed * dt;
+    const rearHit = crossingRear && Math.abs(contactSide) <= rearAlignment && closingSpeed >= rearClosingSpeed;
 
     if (endContact) {
       player.z = target.z + (rearContact ? -endClearance : endClearance);
     } else {
-      const direction = Math.sign(contactSide) || Math.sign(previousSide) || 1;
       player.x = clamp(target.x + direction * sideClearance, -shoulderLimit, shoulderLimit);
     }
 
-    if (newContact && boss.cooldown === 0 && crossingRear &&
-        Math.abs(contactSide) <= rearAlignment && closingSpeed >= rearClosingSpeed) {
-      const overlapLeft = Math.max(-targetHalfWidth, contactSide - playerHalfWidth);
-      const overlapRight = Math.min(targetHalfWidth, contactSide + playerHalfWidth);
-      boss.contactX = target.x + (overlapLeft + overlapRight) / 2;
-      boss.contactZ = target.z - targetHalfLength;
+    if (newContact && boss.cooldown === 0 && (rearHit || crossingSide)) {
+      if (crossingSide) {
+        const overlapRear = Math.max(-targetHalfLength, contactEnd - playerHalfLength);
+        const overlapFront = Math.min(targetHalfLength, contactEnd + playerHalfLength);
+        boss.contactX = target.x + direction * targetHalfWidth;
+        boss.contactZ = target.z + (overlapRear + overlapFront) / 2;
+      } else {
+        const overlapLeft = Math.max(-targetHalfWidth, contactSide - playerHalfWidth);
+        const overlapRight = Math.min(targetHalfWidth, contactSide + playerHalfWidth);
+        boss.contactX = target.x + (overlapLeft + overlapRight) / 2;
+        boss.contactZ = target.z - targetHalfLength;
+      }
       damageBoss(state);
     } else if (rearContact && closingSpeed > 0) {
       player.speed = Math.min(player.speed, Math.max(0, target.speed - 4.5));
@@ -263,6 +277,7 @@
 
     player.hitTimer = Math.max(0, player.hitTimer - duration);
     player.roughTimer = Math.max(0, player.roughTimer - duration);
+    player.slipTimer = Math.max(0, player.slipTimer - duration);
     drive(player, input, duration, speedBonus);
     state.boostTime = Math.max(0, state.boostTime - duration);
     advanceTarget(state, previousX, previousZ, duration);
@@ -274,7 +289,7 @@
       car.z += car.speed * duration;
       resolveTrafficContact(state, car, config.vehicles.traffic, "trafficHit", previousX, previousZ);
     }
-    resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ);
+    resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ, duration);
     // Keep an unqualified side pass from reversing the chase after solving real contact.
     if (state.phase === "boss" && !boss.disabled && target.z <= player.z) target.z = player.z + 0.05;
     crossRoadFeatures(state, previousX, previousZ);
