@@ -3,46 +3,45 @@
 
   const game = window.Steelshift ??= {};
   const segmentLength = 20;
-  const engagementDeadline = 3300;
   const maxSpeed = 68;
   const boost = { duration: 2.4, speedBonus: 12 };
-  const encounter = { range: 40, duration: 35, health: 5 };
-  // Cover the full fight at the speed cap after the latest possible engagement.
-  const encounterEnd = engagementDeadline + (maxSpeed + boost.speedBonus) * encounter.duration;
-  const length = Math.max(5100, Math.ceil(encounterEnd / segmentLength) * segmentLength);
-  const bends = [
-    { start: 800, end: 1560, transition: 180, curve: 0.52 },
-    { start: 2340, end: 2820, transition: 120, curve: -0.88 },
-    { start: 3500, end: 4160, transition: 180, curve: 0.34 },
-    { start: 4390, end: 4940, transition: 160, curve: -0.27 },
-  ];
-
-  const segments = Array.from({ length: length / segmentLength }, (_, index) => {
-    const z = index * segmentLength;
-    const bend = bends.find(({ start, end }) => z >= start && z < end);
-    if (!bend) return { z, curve: 0 };
-
-    const blend = Math.min(1, (z - bend.start) / bend.transition, (bend.end - z) / bend.transition);
-    const ease = blend * blend * (3 - 2 * blend);
-    return { z, curve: bend.curve * ease };
-  });
-
-  game.config = {
+  const shared = {
     width: 320,
     height: 240,
     segmentLength,
-    length,
-    engagementDeadline,
     roadHalfWidth: 6.2,
     maxSpeed,
-    encounter,
-    segments,
+    boost,
     vehicles: {
       player: { width: 1.86, length: 4.46 },
       target: { width: 1.78, length: 4.21 },
       truck: { width: 2.55, length: 12.4 },
       traffic: { width: 1.79, length: 4.28 },
     },
+  };
+
+  function stage(data, bends) {
+    // Keep road projection available through the latest possible full boss fight.
+    const encounterEnd = data.engagementDeadline + (maxSpeed + boost.speedBonus) * data.encounter.duration;
+    const length = Math.max(5100, Math.ceil(encounterEnd / segmentLength) * segmentLength);
+    const segments = Array.from({ length: length / segmentLength }, (_, index) => {
+      const z = index * segmentLength;
+      const bend = bends.find(({ start, end }) => z >= start && z < end);
+      if (!bend) return { z, curve: 0 };
+      const blend = Math.min(1, (z - bend.start) / bend.transition, (bend.end - z) / bend.transition);
+      const ease = blend * blend * (3 - 2 * blend);
+      return { z, curve: bend.curve * ease };
+    });
+    return { ...shared, ...data, length, segments };
+  }
+
+  const stageOne = stage({
+    title: "Slab Yard Bypass",
+    location: "Khuzestan Steelworks",
+    bossName: "Bypass Interceptor",
+    scenery: "steelworks",
+    engagementDeadline: 3300,
+    encounter: { range: 40, duration: 35, health: 5 },
     target: { x: 2.9, z: 710, speed: 46.5 },
     trucks: [
       { x: -3, z: 155, speed: 25 },
@@ -54,7 +53,6 @@
       { x: -2.95, z: 890, speed: 34, style: 2 },
       { x: 2.95, z: 1240, speed: 38, style: 3 },
     ],
-    boost,
     boostPads: [
       { x: 3, z: 620, width: 3.2, length: 16 },
       { x: -3, z: 1860, width: 3.2, length: 16 },
@@ -69,5 +67,79 @@
       { type: "oil", x: -3, z: 1440, width: 4.1, length: 13, speedFactor: 0.88, slipDuration: 0.95 },
       { type: "steelSpill", x: 3, z: 1825, width: 4.2, length: 8, speedFactor: 0.56 },
     ],
-  };
+  }, [
+    { start: 800, end: 1560, transition: 180, curve: 0.52 },
+    { start: 2340, end: 2820, transition: 120, curve: -0.88 },
+    { start: 3500, end: 4160, transition: 180, curve: 0.34 },
+    { start: 4390, end: 4940, transition: 160, curve: -0.27 },
+  ]);
+
+  const stageTwo = stage({
+    title: "Khor Musa Terminal",
+    location: "Mahshahr, Khuzestan",
+    bossName: "T-74 Breakwater",
+    scenery: "terminal",
+    landmarks: [
+      { type: "gate", z: 430 },
+      { type: "refinery", z: 1120 },
+      { type: "derrick", z: 1900 },
+      { type: "tank", z: 2730 },
+      { type: "quay", z: 3250 },
+    ],
+    engagementDeadline: 3600,
+    encounter: {
+      range: 40,
+      duration: 48,
+      health: 7,
+      oil: {
+        maxDrops: 3,
+        firstAt: 6.5,
+        interval: 10,
+        warningDuration: 1.6,
+        maxWindup: 3.5,
+        clearance: 10,
+        width: 3.4,
+        length: 12,
+        speedFactor: 0.93,
+        slipDuration: 0.75,
+      },
+    },
+    target: { x: -2.9, z: 640, speed: 46 },
+    trucks: [
+      { x: 3, z: 180, speed: 27 },
+      { x: -3, z: 520, speed: 31 },
+      { x: 3, z: 1030, speed: 30 },
+    ],
+    traffic: [
+      { x: -2.85, z: 330, speed: 32, style: 2 },
+      { x: 2.85, z: 660, speed: 37, style: 0 },
+      { x: -2.95, z: 960, speed: 35, style: 3 },
+      { x: 2.95, z: 1350, speed: 39, style: 1 },
+      { x: -2.85, z: 1720, speed: 36, style: 2 },
+    ],
+    boostPads: [
+      { x: -3, z: 540, width: 3.2, length: 16 },
+      { x: 3, z: 1530, width: 3.2, length: 16 },
+      { x: -3, z: 2320, width: 3.2, length: 16 },
+      { x: 3, z: 3160, width: 3.2, length: 16 },
+    ],
+    hazards: [
+      { type: "repair", x: 3.05, z: 1240, width: 4, length: 30, speedFactor: 0.8 },
+      { type: "slag", x: -3.1, z: 2090, width: 4, length: 24, speedFactor: 0.76 },
+    ],
+    optionalTraps: [
+      { type: "oil", x: 3, z: 2630, width: 3.8, length: 12, speedFactor: 0.91, slipDuration: 0.75 },
+      { type: "steelSpill", x: -3, z: 2850, width: 4, length: 8, speedFactor: 0.64 },
+    ],
+  }, [
+    { start: 600, end: 1160, transition: 160, curve: -0.46 },
+    { start: 1580, end: 2100, transition: 150, curve: 0.58 },
+    { start: 2700, end: 3180, transition: 140, curve: -0.5 },
+    { start: 3740, end: 4420, transition: 180, curve: 0.4 },
+    { start: 4970, end: 5530, transition: 160, curve: -0.36 },
+    { start: 6130, end: 6810, transition: 180, curve: 0.3 },
+  ]);
+
+  game.stages = [stageOne, stageTwo];
+  game.config = stageOne;
 })();

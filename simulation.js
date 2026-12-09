@@ -2,13 +2,7 @@
   "use strict";
 
   const game = window.Steelshift;
-  const config = game.config;
-  const shoulderLimit = config.roadHalfWidth + 4.5;
   const impactTime = 0.45;
-  const rearCruiseSpeed = config.target.speed + 8;
-  const flankCruiseSpeed = config.target.speed + 3;
-  // Keep the boss's rear bumper ahead of the player's center, with room for a flank hit.
-  const minimumBossLead = config.vehicles.target.length / 2 + 0.15;
   const flankGap = 3;
   const rearClosingSpeed = 4.5;
   const rearReboundSpeed = rearClosingSpeed + 1.5;
@@ -22,9 +16,13 @@
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const smooth = (fraction) => fraction * fraction * (3 - 2 * fraction);
+  const stageConfig = (state) => game.stages?.[state.stageIndex ?? 0] ?? game.config;
 
-  function createState(random = Math.random) {
+  function createState(random = Math.random, stageIndex = 0) {
+    stageIndex = stageIndex === 1 ? 1 : 0;
+    const config = game.stages?.[stageIndex] ?? game.config;
     return {
+      stageIndex,
       mode: "ready",
       phase: "approach",
       player: { x: 0, z: 0, speed: 0, steer: 0, offRoad: false, hitTimer: 0, roughTimer: 0, slipTimer: 0 },
@@ -45,6 +43,13 @@
         stagger: 0,
         laneFrom: config.target.x,
         laneTo: -config.target.x,
+        oilWarning: 0,
+        oilLane: config.target.x,
+        oilDrops: 0,
+        oilAttempts: 0,
+        oilWindup: 0,
+        oilPreparing: false,
+        nextOilAt: config.encounter.oil?.firstAt ?? Infinity,
       },
       failure: null,
       events: [],
@@ -56,7 +61,8 @@
     };
   }
 
-  function drive(player, input, dt, speedBonus) {
+  function drive(player, input, dt, speedBonus, config) {
+    const shoulderLimit = config.roadHalfWidth + 4.5;
     const speedRatio = player.speed / config.maxSpeed;
     const segment = config.segments[Math.floor(player.z / config.segmentLength)];
     const curve = segment?.curve ?? 0;
@@ -80,6 +86,8 @@
   }
 
   function resolveTrafficContact(state, obstacle, dimensions, event, previousX, previousZ) {
+    const config = stageConfig(state);
+    const shoulderLimit = config.roadHalfWidth + 4.5;
     const { player } = state;
     const sideClearance = (config.vehicles.player.width + dimensions.width) / 2;
     const endClearance = (config.vehicles.player.length + dimensions.length) / 2;
@@ -125,6 +133,7 @@
   }
 
   function crossRoadFeatures(state, previousX, previousZ) {
+    const config = stageConfig(state);
     const { player } = state;
     for (const pad of state.boostPads) {
       if (pad.collected || !crossesArea(player, previousX, previousZ, pad, config.vehicles.player)) continue;
@@ -144,6 +153,7 @@
   }
 
   function engage(state) {
+    const config = stageConfig(state);
     const { boss, target } = state;
     state.phase = "boss";
     boss.engagedCue = 1.4;
@@ -153,6 +163,9 @@
   }
 
   function advanceTarget(state, previousX, previousZ, dt) {
+    const config = stageConfig(state);
+    const rearCruiseSpeed = config.target.speed + 8;
+    const flankCruiseSpeed = config.target.speed + 3;
     const { boss, player, target } = state;
     if (state.phase === "boss") {
       boss.timeLeft = Math.max(0, boss.timeLeft - dt);
@@ -175,15 +188,60 @@
       const desiredGap = flankGap + 5 * recovery;
       const paceSpeed = clamp(player.speed + (desiredGap - gap) * 1.8,
         flankCruiseSpeed, config.maxSpeed + config.boost.speedBonus + 10);
-      const goal = rearCruiseSpeed + (paceSpeed - rearCruiseSpeed) * outsideLane;
+      let goal = rearCruiseSpeed + (paceSpeed - rearCruiseSpeed) * outsideLane;
+      if (boss.oilPreparing) {
+        // The announced oil attack opens a gap before leaving a trail in one lane.
+        const oilPace = clamp(player.speed + (40 - gap) * 1.8,
+          rearCruiseSpeed, Math.min(90, player.speed + 14));
+        goal = Math.max(goal, oilPace);
+      }
       const urgency = outsideLane * smooth(clamp((10 - gap) / 8, 0, 1));
       const closingSpeed = Math.max(0, player.speed - target.speed);
-      const accelerate = boss.stagger > 0 && outsideLane < 0.5 ? 2 : 28 + Math.min(80, closingSpeed * 2.6) * urgency;
+      const accelerate = boss.oilPreparing ? 40 :
+        boss.stagger > 0 && outsideLane < 0.5 ? 2 : 28 + Math.min(80, closingSpeed * 2.6) * urgency;
       const decelerate = boss.stagger > 0 ? 8 : 26;
       target.speed += clamp(goal - target.speed, -decelerate * dt, accelerate * dt);
     }
     target.z += target.speed * dt;
     if (state.phase === "approach") target.z = Math.min(config.engagementDeadline, target.z);
+  }
+
+  function advanceBossOil(state, dt) {
+    const config = stageConfig(state);
+    const oil = config.encounter.oil;
+    const { boss, player, target } = state;
+    if (!oil || state.phase !== "boss" || boss.disabled) return;
+    const encounterTime = config.encounter.duration - boss.timeLeft;
+    if (!boss.oilPreparing && boss.oilAttempts < oil.maxDrops && encounterTime >= boss.nextOilAt) {
+      boss.oilPreparing = true;
+      boss.oilWarning = oil.warningDuration;
+      boss.oilWindup = 0;
+      boss.oilLane = target.x;
+      boss.oilAttempts += 1;
+      state.events.push("oilWarning");
+    }
+    if (!boss.oilPreparing) return;
+    boss.oilWindup += dt;
+    boss.oilWarning = Math.max(0.1, oil.warningDuration - boss.oilWindup);
+    const oilFront = target.z - config.vehicles.target.length / 2;
+    const oilRear = oilFront - oil.length;
+    const safe = oilRear >= player.z + config.vehicles.player.length / 2 + oil.clearance;
+    if (boss.oilWindup >= oil.warningDuration && safe) {
+      state.hazards.push({
+        type: "oil", source: "boss", x: boss.oilLane,
+        z: (oilFront + oilRear) / 2,
+        width: oil.width, length: oil.length,
+        speedFactor: oil.speedFactor, slipDuration: oil.slipDuration,
+        triggered: false,
+      });
+      boss.oilDrops += 1;
+      state.events.push("oilDrop");
+    } else if (boss.oilWindup < oil.maxWindup) {
+      return;
+    }
+    boss.oilPreparing = false;
+    boss.oilWarning = 0;
+    boss.nextOilAt = encounterTime + oil.interval;
   }
 
   function damageBoss(state, sideHit) {
@@ -201,6 +259,8 @@
     if (boss.hp === 0) {
       boss.disabled = true;
       boss.warning = 0;
+      boss.oilWarning = 0;
+      boss.oilPreparing = false;
       target.speed = 0;
       state.mode = "won";
       state.events.push("win");
@@ -208,6 +268,8 @@
   }
 
   function resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ, dt) {
+    const config = stageConfig(state);
+    const shoulderLimit = config.roadHalfWidth + 4.5;
     const { boss, player, target } = state;
     const playerHalfWidth = config.vehicles.player.width / 2;
     const targetHalfWidth = config.vehicles.target.width / 2;
@@ -280,6 +342,7 @@
   function step(state, input, dt) {
     if (state.mode !== "running") return;
 
+    const config = stageConfig(state);
     const { boss, player, target, trucks, traffic } = state;
     const approach = state.phase === "approach";
     const timeToLimit = approach ? Math.max(0, (config.engagementDeadline - target.z) / target.speed) : boss.timeLeft;
@@ -293,9 +356,10 @@
     player.hitTimer = Math.max(0, player.hitTimer - duration);
     player.roughTimer = Math.max(0, player.roughTimer - duration);
     player.slipTimer = Math.max(0, player.slipTimer - duration);
-    drive(player, input, duration, speedBonus);
+    drive(player, input, duration, speedBonus, config);
     state.boostTime = Math.max(0, state.boostTime - duration);
     advanceTarget(state, previousX, previousZ, duration);
+    advanceBossOil(state, duration);
     for (const truck of trucks) {
       truck.z += truck.speed * duration;
       resolveTrafficContact(state, truck, config.vehicles.truck, "truckHit", previousX, previousZ);
@@ -305,6 +369,7 @@
       resolveTrafficContact(state, car, config.vehicles.traffic, "trafficHit", previousX, previousZ);
     }
     // Limit the swept path to the moving lead before testing bumper and flank contact.
+    const minimumBossLead = config.vehicles.target.length / 2 + 0.15;
     const paceLimit = approach ? Infinity : target.z - minimumBossLead;
     const paceLimited = player.z > paceLimit;
     player.z = Math.min(player.z, paceLimit);

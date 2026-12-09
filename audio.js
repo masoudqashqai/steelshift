@@ -17,6 +17,19 @@
     [[2, 63, 2.8], [7, 66, 2.2], [11, 59, 4.5]],
   ];
   const approachBass = [[0, 0, 3.2], [5, -12, 1.3], [8, 0, 2.8], [12, 7, 1.4], [14, 0, 1.6]];
+  const approach2Roots = [38, 38, 34, 36, 38, 41, 39, 33];
+  const approach2Motif = [
+    [[0, 62, 1.8], [3, 65, 1.1], [6, 64, 1.6], [10, 69, 2.4], [14, 67, 0.85]],
+    [[1, 62, 2.1], [5, 60, 1.2], [8, 65, 2.2], [12, 64, 1.1], [14, 57, 1.5]],
+    [[0, 65, 1.8], [4, 62, 1.7], [7, 58, 2], [11, 60, 1.3], [14, 62, 1.4]],
+    [[0, 64, 2.2], [3, 67, 1.1], [6, 62, 1.5], [10, 60, 2.1], [14, 64, 1.3]],
+    [[0, 62, 1.8], [3, 65, 1.1], [6, 64, 1.6], [10, 72, 2.4], [14, 69, 0.85]],
+    [[1, 65, 2.1], [5, 69, 1.2], [8, 72, 2.2], [12, 67, 1.1], [14, 65, 1.5]],
+    [[0, 63, 1.8], [4, 67, 1.7], [7, 70, 2], [11, 69, 1.3], [14, 67, 1.4]],
+    [[0, 61, 2.2], [3, 64, 1.1], [6, 67, 1.5], [10, 70, 1.3], [12, 69, 1.2], [15, 61, 0.8]],
+  ];
+  const approach2Bass = [[0, 0, 1.6], [2, 0, 0.8], [3, 12, 0.8], [5, 0, 0.9], [6, 7, 1.4],
+    [8, 0, 1.7], [10, 0, 0.8], [11, 12, 1.4], [14, 7, 0.8], [15, -12, 0.8]];
   const bossRoots = [37, 37, 38, 37, 33, 40, 38, 36];
   const bossRiff = [
     [[0, 61], [2, 61], [3, 64], [6, 62], [8, 59], [11, 61], [13, 56], [15, 59]],
@@ -30,7 +43,7 @@
   ];
   const bossBass = [[0, 0, 1.65], [2, 0, 0.75], [3, 7, 1.3], [5, 0, 0.8], [6, 12, 1.45],
     [8, 0, 1.6], [10, 0, 0.72], [11, 7, 1.55], [13, 0, 0.8], [14, 0, 1.6]];
-  const musicLevels = { approach: 0.57, boss: 0.48 };
+  const musicLevels = { approach: 0.57, approach2: 0.52, boss: 0.48 };
   const crossfade = 0.28;
 
   function noiseGenerator(seed = 0x5ca11ab) {
@@ -163,10 +176,47 @@
     return track;
   }
 
+  function makeApproach2(context) {
+    const tick = 15 / 120;
+    const track = context.createBuffer(1, Math.round(approach2Roots.length * 16 * tick * sampleRate), sampleRate);
+    const samples = track.getChannelData(0);
+    const noise = noiseGenerator(0x2d10a7);
+    fanRumble(samples);
+    for (const [bar, root] of approach2Roots.entries()) {
+      const base = bar * 16 * tick;
+      for (const [step, pitch, duration] of approach2Bass) {
+        write(samples, base + step * tick, duration * tick, step % 8 === 0 ? 0.34 : 0.27, fmBass(root + pitch));
+      }
+      for (const [step, note, duration] of approach2Motif[bar]) {
+        write(samples, base + step * tick, duration * tick, 0.17, mutedKeys(note));
+        write(samples, base + (step + 3) * tick, duration * tick * 0.72, 0.026, mutedKeys(note));
+      }
+      for (const step of [0, 6, 8, 11, 14]) {
+        write(samples, base + step * tick, 0.14, step % 8 === 0 ? 0.27 : 0.18, kick);
+      }
+      for (const step of [4, 12]) write(samples, base + step * tick, 0.1, 0.21, snare(noise, 178));
+      for (const step of [0, 2, 4, 6, 8, 10, 12, 14]) {
+        write(samples, base + step * tick, step % 4 === 2 ? 0.054 : 0.033, step % 4 === 2 ? 0.068 : 0.037,
+          (time) => (noise() - noise()) * Math.exp(-time * 104));
+      }
+      for (const step of [3, 7, 11, 15]) {
+        write(samples, base + step * tick, 0.031, 0.025, (time) => noise() * Math.exp(-time * 125));
+      }
+      write(samples, base + (bar % 2 ? 13.5 : 5.5) * tick, 0.27, 0.065, metallicTap);
+      if (bar === 3 || bar === 7) {
+        for (const step of [14.5, 15.5]) {
+          write(samples, base + step * tick, 0.072, 0.082, snare(noise, bar === 7 ? 146 : 196));
+        }
+      }
+    }
+    return track;
+  }
+
   function makeCue(context, event) {
     const duration = {
       engage: 0.31, boost: 0.46, truckHit: 0.28, trafficHit: 0.21, bossHit: 0.37,
       slag: 0.39, repair: 0.29, oil: 0.28, steelSpill: 0.36, win: 0.93, lose: 0.75,
+      oilWarning: 0.43, oilDrop: 0.36, relay: 0.38,
     }[event];
     if (!duration) return null;
     const buffer = context.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
@@ -183,6 +233,22 @@
       notes.forEach((note, i) => write(samples, i * interval, i === notes.length - 1 ? duration - i * interval : interval,
         event === "lose" ? 0.27 : 0.34, chipTone(note)));
       if (event === "win") write(samples, 0.49, 0.4, 0.19, chipTone(76));
+    } else if (event === "oilWarning") {
+      for (const [index, note] of [62, 62, 69].entries()) {
+        write(samples, index * 0.13, 0.09, 0.23, alarmLead(note));
+      }
+    } else if (event === "oilDrop") {
+      write(samples, 0, 0.075, 0.19, (time) => metallicTap(time) * Math.exp(-time * 35));
+      let splash = 0;
+      write(samples, 0.035, 0.31, 0.4, (time, position) => {
+        splash += (noise() - splash) * 0.15;
+        const valve = Math.sin(tau * (117 * time - 98 * time * time)) * Math.exp(-time * 32);
+        return (splash * 0.78 + valve * 0.22) * Math.sin(Math.PI * position) ** 1.5;
+      });
+    } else if (event === "relay") {
+      write(samples, 0, 0.065, 0.13, mutedKeys(76));
+      write(samples, 0.13, 0.17, 0.11, mutedKeys(69));
+      write(samples, 0.02, 0.1, 0.035, (time) => noise() * Math.exp(-time * 58));
     } else if (event === "boost") {
       write(samples, 0, duration, 0.43, (time, position) => {
         const angle = tau * (144 * time + 770 * time * time);
@@ -257,10 +323,15 @@
     let nextStart = 0;
     let mode = "ready";
     let phase = "approach";
+    let stageIndex = 0;
     let muted = false;
     let unavailable = false;
     const cues = new Map();
     const cueVoices = new Set();
+
+    function musicKind() {
+      return phase === "boss" ? "boss" : stageIndex === 1 ? "approach2" : "approach";
+    }
 
     function unlock() {
       if (unavailable) return;
@@ -337,7 +408,7 @@
       previous.gain.gain.linearRampToValueAtTime(0, when + crossfade);
       previous.source.stop(when + crossfade);
       offset = 0;
-      startMusic(transport, phase, when, offset, crossfade);
+      startMusic(transport, musicKind(), when, offset, crossfade);
     }
 
     function startTransport() {
@@ -357,6 +428,8 @@
           samples[i] = (tread - low) * pulse;
         }
       }
+      const kind = musicKind();
+      if (!tracks[kind]) tracks[kind] = makeApproach2(context);
       const when = Math.max(context.currentTime + 0.01, nextStart);
       const gate = context.createGain();
       gate.connect(master);
@@ -392,20 +465,20 @@
 
       transport = { gate, when, musicBus, motor, sub, motorFilter, motorGain, tireGain, slide, slideGain, voices: new Set(),
         sources: [motor, sub, tire, slide], nodes: [gate, musicBus, motorFilter, motorGain, tireFilter, tireGain, slideGain] };
-      startMusic(transport, phase, when, offset);
+      startMusic(transport, kind, when, offset);
     }
 
-    function stopTransport(remember) {
+    function stopTransport(remember, fade = 0.03) {
       if (!transport) return;
       const previous = transport;
       transport = null;
       const now = context.currentTime;
       const { score } = previous;
       if (remember) offset = (score.position + Math.max(0, now - score.when)) % tracks[score.kind].duration;
-      const end = now + 0.03;
+      const end = now + fade;
       nextStart = end;
       previous.gate.gain.cancelScheduledValues(now);
-      previous.gate.gain.setTargetAtTime(0, now, 0.005);
+      previous.gate.gain.setTargetAtTime(0, now, fade / 6);
       previous.sources[0].onended = () => {
         for (const node of [...previous.sources, ...previous.nodes]) node.disconnect();
       };
@@ -424,14 +497,20 @@
       offset = 0;
     }
 
-    function setScene(nextMode, nextPhase) {
+    function setScene(nextMode, nextPhase, nextStageIndex = 0) {
+      const previousKind = musicKind();
       mode = nextMode;
       phase = nextPhase;
+      stageIndex = nextStageIndex === 1 ? 1 : 0;
+      if (previousKind !== musicKind() && !transport) offset = 0;
       if (mode === "running") {
         startTransport();
-        if (transport && transport.score.kind !== phase) changeMusic();
+        if (transport && transport.score.kind !== musicKind()) {
+          if (!tracks[musicKind()]) tracks[musicKind()] = makeApproach2(context);
+          changeMusic();
+        }
       } else {
-        stopTransport(mode === "paused");
+        stopTransport(mode === "paused", mode === "transition" ? crossfade : 0.03);
         if (mode === "paused" || mode === "ready") clearCues();
       }
     }
@@ -456,7 +535,7 @@
       const buffer = cues.get(event);
       if (!buffer) return;
       const now = context.currentTime;
-      if (transport && ["boost", "bossHit", "slag", "repair", "oil", "steelSpill"].includes(event)) {
+      if (transport && ["boost", "bossHit", "slag", "repair", "oil", "steelSpill", "oilWarning", "oilDrop"].includes(event)) {
         const volume = transport.musicBus.gain;
         volume.cancelScheduledValues(now);
         volume.setValueAtTime(volume.value, now);

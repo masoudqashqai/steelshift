@@ -1,6 +1,6 @@
-# Steelshift V1.6.7
+# Steelshift V2
 
-Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the factory gate, slab and coil yard, process towers, and maintenance workshop. The road continues beyond the bypass exit during the boss encounter. A chase takes about a minute.
+Steelshift is a two-stage arcade pursuit in Khuzestan. Drive the S-91 GT from the fictional Slab Yard Bypass to Khor Musa Terminal, an oil and petrochemical route inspired by the dry coast around Mahshahr. [Musa Bay reference](https://science.nasa.gov/earth/earth-observatory/musa-bay-iran-85354/)
 
 ## Play offline
 
@@ -21,21 +21,21 @@ To publish, push the project files to the repository root. In **Settings → Pag
 | Accelerate | ↑ or W |
 | Brake | ↓ or S |
 | Steer | ← / → or A / D |
-| Start or retry | Space |
+| Start, retry, or advance the radio dispatch | Space |
 | Pause or resume | Escape |
 | Toggle sound | M or the Sound button |
 
 ## Pursuit
 
-**Approach.** Overtake the two cargo trucks and four lighter vehicles. Get within 40 meters behind the target before it reaches the 3.3 km bypass exit. The HUD shows speed in km/h, including during Boost, and switches distance readouts from meters to kilometers at 1 km.
+**Slab Yard Bypass.** Chase the first target past the steelworks gate, slab yard, process towers, and maintenance workshop. Get within 40 meters before the 3.3 km bypass exit, then land five separate hits within 35 seconds. A radio dispatch leads into the second stage.
 
-Green Boost pads give a burst of speed. Red road hazards slow the S-91 GT. An oil spill and a pile of fallen steel each have an independent chance to appear on a run. Oil temporarily weakens steering, and fallen steel obstructs one lane and costs speed on impact. Icon boards still mark loose slag, rough repairs, and the bypass exit.
+**Khor Musa Terminal.** Follow the coastal terminal road past rigs, pipelines, tank farms, and Persian signs. Close in on the T-74 Breakwater and land seven hits within 48 seconds. The boss can drop up to three oil slicks. When the warning appears, watch its lane and move aside to keep your speed and steering grip.
 
-**Boss encounter.** You have 35 seconds to land five separate hits. Line up behind the boss and build enough closing speed for a rear hit, or close in from the neighboring lane and steer firmly into its flank. The boss stays slightly ahead while you line up beside it. The boss opens the gap briefly after a side hit, so move back into the neighboring lane to set up another pass. Watch for the lane-change warning and track health and escape time on the HUD. Mission Complete shows your run time and best V1.6 win, with a record marker when you set a faster time. Mission Failed shows the reason for the loss and how many hits you landed.
+Green Boost pads give a burst of speed when any part of the car crosses them. Red hazards slow the car. For a rear hit, line up behind the target and build closing speed. For a side hit, steer firmly into its flank from the neighboring lane. The HUD tracks boss health and escape time. A loss lets you retry the current stage. After winning both stages, you can start the pursuit again from Slab Yard Bypass.
 
 ## Audio
 
-The approach and boss encounter have distinct original dark synth loops. The approach uses a slow minor-key motif and factory ambience. A faster riff takes over with a crossfade when the boss engages. Web Audio synthesizes the engine, a speed-sensitive asphalt tire scrub, separate off-road grit, and event cues locally. Start the game or use the Sound button to activate audio. The game remembers the sound setting when browser storage is available.
+Each route has its own original synth loop. Slab Yard Bypass uses a slow minor-key motif with factory ambience, and Khor Musa Terminal runs a darker bass line with a quicker beat. Both boss encounters crossfade into the same riff. Web Audio also synthesizes the engine, asphalt tire scrub, off-road grit, and event cues. The game remembers the sound setting when browser storage is available.
 
 ## Implementation
 

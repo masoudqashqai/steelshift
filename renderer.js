@@ -2,7 +2,10 @@
   "use strict";
 
   const game = window.Steelshift;
-  const { width, height, roadHalfWidth, segmentLength, segments, length, engagementDeadline, vehicles, encounter } = game.config;
+  function createStageRenderer(stage) {
+  const config = { ...game.config, ...stage };
+  const coastal = config.scenery === "terminal";
+  const { width, height, roadHalfWidth, segmentLength, segments, length, engagementDeadline, vehicles, encounter } = config;
   const horizon = 104;
   const focalLength = 154;
   const cameraHeight = 4.8;
@@ -84,7 +87,76 @@
     box("#878a84", 49, 34, 4, 1);
   });
 
-  const targetCars = Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(42, 23, (box, poly) => {
+  function makeTerminalBoss() {
+    return Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(48, 29, (box, poly) => {
+      const disabled = damage === encounter.health;
+      // The Breakwater's squared roof, pearl body and wide wing have their own silhouette.
+      poly("#2b3038", 0, 25, 8, 21, 40, 21, 48, 25, 44, 28, 4, 28);
+      box("#19232c", 3, 19, 8, 10);
+      box("#19232c", 37, 19, 8, 10);
+      poly("#374955", 3, 17, 7, 12, 10, 4, 16, 1, 32, 1, 38, 4, 41, 12, 45, 17, 45, 25, 3, 25);
+      poly(disabled ? "#7b827c" : "#d2d7c6", 5, 17, 9, 12, 12, 5, 17, 3, 31, 3, 36, 5, 39, 12, 43, 17, 43, 24, 5, 24);
+      poly("#edf0d9", 12, 6, 17, 3, 31, 3, 36, 6, 38, 11, 10, 11);
+      poly("#1b3847", 14, 7, 34, 7, 37, 13, 11, 13);
+      box("#53808a", 15, 8, 18, 2);
+      box("#b9d1c6", 16, 8, 12, 1);
+      box(disabled ? "#8c958a" : "#a8c0b9", 8, 15, 32, 5);
+      box("#f1ecd0", 10, 15, 28, 1);
+      // A black wing, turquoise pinstripe and split tail lights distinguish Stage 2.
+      box("#27343d", 6, 13, 3, 4);
+      box("#27343d", 39, 13, 3, 4);
+      poly("#172b38", 2, 12, 45, 12, 47, 14, 1, 14);
+      box("#678a90", 3, 12, 42, 1);
+      box("#1d535c", 6, 19, 36, 4);
+      box("#60aeb1", 7, 19, 34, 1);
+      for (const x of [6, 32]) {
+        box("#7d3440", x, 20, 10, 3);
+        box("#f47d68", x + 1, 20, 8, 1);
+      }
+      box("#e9d8a6", 20, 20, 8, 3);
+      box("#69736d", 21, 21, 6, 1);
+      box("#283c46", 4, 24, 40, 2);
+      box("#829b9b", 6, 24, 36, 1);
+      box("#aeb4a3", 8, 26, 5, 1);
+      box("#aeb4a3", 35, 26, 5, 1);
+      if (damage >= 1) {
+        box("#523941", 6, 20, 8, 3);
+        box("#b45952", 8, 21, 3, 1);
+        poly("#79847e", 6, 23, 16, 22, 18, 25, 8, 25);
+      }
+      if (damage >= 2) {
+        poly("#56666a", 16, 17, 20, 16, 27, 21, 34, 22, 31, 24, 23, 21);
+        box("#f0e2ba", 18, 18, 4, 1);
+      }
+      if (damage >= 3) {
+        poly("#bac6b9", 25, 7, 24, 10, 29, 11, 26, 13, 31, 12, 27, 10, 28, 7);
+        box("#48636a", 33, 8, 3, 4);
+      }
+      if (damage >= 4) {
+        poly("#455760", 9, 15, 17, 16, 22, 20, 19, 23, 11, 19);
+        box("#8e9b90", 10, 16, 6, 1);
+        box("#4d4a47", 18, 21, 9, 3);
+      }
+      if (damage >= 5) {
+        box("#3d3740", 33, 20, 9, 3);
+        box("#9b6155", 37, 21, 3, 1);
+        poly("#626c68", 35, 17, 42, 18, 44, 23, 37, 24, 34, 21);
+      }
+      if (damage >= 6) {
+        poly("#162c38", 28, 12, 43, 10, 47, 13, 40, 15, 30, 14);
+        box("#3c474b", 8, 8, 4, 4);
+        poly("#4c5657", 15, 4, 21, 3, 27, 7, 22, 10, 17, 8);
+      }
+      if (disabled) {
+        poly("#343f45", 11, 18, 18, 15, 27, 19, 37, 23, 32, 26, 18, 24);
+        box("#bc8b5b", 8, 22, 3, 2);
+        box("#bc8b5b", 37, 22, 3, 2);
+      }
+    }));
+  }
+
+  const targetBumperRow = coastal ? 25 : 20;
+  const targetCars = coastal ? makeTerminalBoss() : Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(42, 23, (box, poly) => {
     const disabled = damage === encounter.health;
     const wear = damage / encounter.health;
     const leftDamage = wear >= 0.2;
@@ -166,7 +238,39 @@
     return { art, bumperRow: 42, size: 1 };
   }
 
-  const truckSprites = [
+  function makeTankerTruck(paint, shine) {
+    const art = makeArt(64, 57, (box, poly) => {
+      poly("#394447", 0, 51, 10, 46, 54, 46, 64, 51, 58, 56, 6, 56);
+      for (const x of [4, 49]) {
+        box("#24313a", x, 38, 11, 18);
+        box("#526366", x + 3, 48, 3, 6);
+      }
+      poly("#405c61", 5, 15, 13, 5, 24, 1, 42, 1, 53, 6, 60, 16, 60, 32, 54, 41, 12, 41, 5, 32);
+      poly(paint, 7, 16, 15, 6, 24, 3, 41, 3, 51, 7, 58, 17, 58, 31, 51, 39, 14, 39, 7, 31);
+      poly(shine, 9, 15, 17, 7, 25, 4, 40, 4, 49, 8, 54, 14, 43, 10, 22, 10);
+      box("#b1b8a5", 10, 18, 46, 3);
+      box("#bd9b66", 8, 30, 48, 6);
+      box("#e1c38a", 9, 30, 46, 1);
+      poly("#a45342", 32, 20, 38, 26, 32, 32, 26, 26);
+      poly("#ecc18a", 32, 22, 36, 26, 32, 30, 28, 26);
+      box("#66574a", 31, 24, 2, 4);
+      box("#3c5a60", 47, 8, 1, 36);
+      box("#3c5a60", 52, 10, 1, 34);
+      for (let y = 13; y < 44; y += 6) box("#b1b49c", 48, y, 4, 1);
+      box("#344a52", 6, 40, 52, 11);
+      box("#7f9291", 6, 40, 52, 2);
+      box("#a44f42", 7, 43, 10, 4);
+      box("#a44f42", 47, 43, 10, 4);
+      box("#ed9a65", 8, 43, 6, 2);
+      box("#ed9a65", 50, 43, 6, 2);
+      box("#e5d7af", 27, 44, 10, 4);
+      box("#a5b4aa", 5, 50, 54, 3);
+      box("#e0c591", 8, 50, 48, 1);
+    });
+    return { art, bumperRow: 51, size: 1.03 };
+  }
+
+  const truckSprites = coastal ? [makeTankerTruck("#718f89", "#c2cbb1"), makeTankerTruck("#a68b66", "#dbcc9f")] : [
     makeCargoTruck("#426a77", "#8cabaa", "#344d58"),
     makeCargoTruck("#8c5141", "#c38b71", "#583d37")
   ];
@@ -305,6 +409,18 @@
     box("#4a4b60", 35, 21, 10, 2);
     box("#e86a68", 10, 9, 8, 1);
     box("#e86a68", 37, 28, 9, 1);
+  });
+
+  const bossOilSpill = makeArt(64, 34, (box, poly) => {
+    poly("#74516c", 1, 17, 11, 8, 20, 10, 29, 1, 46, 3, 59, 10, 55, 17, 64, 23, 54, 31, 38, 29, 29, 34, 12, 30, 3, 25, 7, 21);
+    poly("#25303e", 4, 17, 12, 10, 21, 12, 30, 4, 44, 5, 56, 11, 51, 17, 60, 23, 53, 28, 37, 27, 29, 31, 14, 28, 7, 25, 10, 20);
+    poly("#16232e", 11, 17, 23, 14, 29, 8, 43, 8, 50, 12, 45, 20, 52, 24, 30, 28, 15, 25);
+    box("#6e8995", 23, 11, 17, 1);
+    box("#77718d", 16, 22, 13, 1);
+    box("#b99b6d", 32, 6, 9, 1);
+    box("#636283", 33, 25, 14, 1);
+    box("#e4b773", 10, 12, 5, 1);
+    box("#bd8690", 40, 28, 7, 1);
   });
 
   const droppedSteel = makeArt(64, 29, (box, poly) => {
@@ -459,6 +575,264 @@
     context.fillStyle = "#fff1c8";
     context.fillText(label, x + span / 2, y + height / 2, span - 12);
     return art;
+  }
+
+  function makeTerminalScenery() {
+    function billboard(label, accent = "#4a7c7d") {
+      const art = makeArt(268, 112, (box, poly) => {
+        poly("#b69c76", 4, 105, 30, 99, 254, 99, 268, 110, 0, 110);
+        for (const x of [36, 226]) {
+          box("#526a6a", x, 38, 6, 66);
+          box("#93a69a", x, 40, 2, 60);
+        }
+        box("#3d6265", 2, 0, 264, 52);
+        box("#d9d4ad", 4, 2, 260, 48);
+        box(accent, 7, 5, 254, 42);
+        box("#e9dcb6", 10, 9, 3, 32);
+        box("#d8b15c", 251, 9, 6, 32);
+        for (let x = 20; x < 249; x += 16) box("#b39d6f", x, 48, 7, 2);
+      });
+      const context = art.getContext("2d");
+      context.direction = "rtl";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = "bold 29px Tahoma, Arial, sans-serif";
+      context.fillStyle = "#fff0c8";
+      context.fillText(label, 133, 27, 232);
+      return art;
+    }
+
+    const derrick = makeArt(92, 170, (box, poly) => {
+      poly("#b9a17c", 0, 163, 19, 151, 81, 151, 92, 165, 82, 169, 5, 169);
+      box("#4e5e5e", 9, 151, 65, 8);
+      box("#ac9a7b", 10, 151, 62, 2);
+      poly("#4c5858", 16, 151, 39, 8, 44, 8, 23, 151);
+      poly("#5a6663", 61, 151, 44, 8, 49, 8, 69, 151);
+      poly("#d1b582", 18, 147, 40, 12, 42, 12, 22, 147);
+      poly("#a39375", 63, 147, 47, 12, 49, 17, 66, 147);
+      for (let y = 27; y < 145; y += 20) {
+        const left = 39 - (y - 8) * 0.155;
+        const right = 49 + (y - 8) * 0.14;
+        box("#485b5b", left, y, right - left, 3);
+        poly("#8c8a73", left, y, left + 2, y, right + 3, y + 20, right, y + 20);
+        poly("#566563", right - 2, y, right, y, left - 3, y + 20, left - 5, y + 20);
+      }
+      box("#536866", 33, 5, 23, 5);
+      box("#c8af7c", 32, 3, 24, 2);
+      box("#334e52", 38, 0, 13, 5);
+      box("#5c655d", 43, 10, 1, 120);
+      box("#283e46", 39, 89, 9, 14);
+      box("#c5a26d", 40, 89, 7, 3);
+      for (let y = 35; y < 150; y += 6) box("#bea77c", 53, y, 4, 1);
+      box("#536360", 52, 34, 1, 117);
+      box("#536360", 57, 34, 1, 117);
+      box("#7d928c", 66, 129, 23, 23);
+      box("#bfc4a9", 66, 128, 24, 3);
+      box("#325861", 71, 134, 13, 7);
+      box("#bad5c5", 72, 135, 10, 1);
+      box("#5c7069", 70, 145, 8, 7);
+      box("#d3a75c", 4, 146, 10, 7);
+      box("#475a5b", 5, 148, 8, 1);
+    });
+
+    const pumpjacks = Array.from({ length: 6 }, (_, frame) => makeArt(116, 77, (box, poly) => {
+      const tilt = Math.sin(frame / 6 * Math.PI * 2) * 5;
+      poly("#b29a76", 0, 73, 21, 64, 106, 64, 116, 74, 108, 77, 3, 77);
+      box("#536567", 21, 66, 77, 6);
+      box("#c8b07e", 22, 66, 75, 2);
+      poly("#455c5f", 40, 67, 55, 24, 61, 24, 77, 67, 70, 67, 58, 34, 47, 67);
+      poly("#98a18b", 44, 63, 56, 29, 59, 29, 47, 63);
+      box("#53615e", 36, 49, 44, 3);
+      poly("#a0744e", 16, 17 + tilt, 96, 7 - tilt, 99, 15 - tilt, 18, 25 + tilt);
+      poly("#ddba79", 17, 16 + tilt, 96, 6 - tilt, 97, 9 - tilt, 18, 20 + tilt);
+      poly("#536360", 9, 16 + tilt, 18, 12 + tilt, 26, 19 + tilt, 24, 34 + tilt, 18, 41 + tilt, 12, 35 + tilt);
+      box("#41585b", 16, 38 + tilt, 1, 27 - tilt);
+      box("#d6b570", 13, 61, 7, 8);
+      poly("#516361", 89, 16 - tilt, 92, 16 - tilt, 97, 55, 94, 58);
+      box("#59706d", 86, 47, 18, 17);
+      box("#84978b", 87, 47, 16, 3);
+      box("#3d5a5c", 94, 51, 10, 9);
+      box("#d5af6c", 91, 51, 5, 9);
+    }));
+
+    const flares = Array.from({ length: 5 }, (_, frame) => makeArt(46, 155, (box, poly) => {
+      const bend = frame % 3 - 1;
+      poly("#b79c75", 3, 148, 19, 140, 39, 145, 44, 153, 4, 154);
+      box("#667876", 18, 29, 8, 118);
+      box("#aeb2a0", 19, 31, 2, 114);
+      for (let y = 42; y < 141; y += 24) box("#a76c56", 18, y, 8, 8);
+      box("#4c6467", 11, 33, 22, 3);
+      box("#405b60", 13, 27, 1, 10);
+      box("#405b60", 31, 27, 1, 10);
+      box("#a6ac91", 13, 27, 19, 1);
+      box("#4b6261", 28, 36, 1, 109);
+      box("#4b6261", 32, 36, 1, 109);
+      for (let y = 40; y < 145; y += 6) box("#afaa87", 29, y, 3, 1);
+      box("#394f54", 18, 23, 8, 6);
+      poly("#d76c40", 18, 25, 12 + bend, 18, 18 + bend, 11, 20 + bend, 0, 25, 7, 31 + bend, 12, 28, 21, 24, 27);
+      poly("#ffb95d", 19, 24, 17 + bend, 18, 22, 7 + frame % 3, 25, 15, 28, 17, 24, 25);
+      poly("#ffe7a0", 21, 25, 20, 19, 23, 15, 25, 21, 23, 26);
+    }));
+
+    const refinery = labelScene(makeArt(228, 143, (box, poly) => {
+      poly("#b8a17b", 0, 135, 30, 117, 207, 120, 228, 139, 221, 143, 0, 142);
+      for (const [x, top, tall] of [[11, 23, 98], [47, 7, 118], [88, 30, 93], [162, 18, 110]]) {
+        poly("#6b8c89", x, top + 8, x + 5, top, x + 17, top, x + 23, top + 8, x + 23, top + tall, x, top + tall);
+        box("#c8cdb5", x + 3, top + 8, 6, tall - 9);
+        box("#91a99b", x + 9, top + 9, 7, tall - 10);
+        box("#5a7678", x + 18, top + 8, 5, tall - 8);
+        for (let y = top + 17; y < top + tall - 7; y += 21) {
+          box("#405e61", x - 4, y, 31, 3);
+          box("#b2b59b", x - 4, y - 5, 30, 1);
+          box("#657d73", x - 4, y - 5, 1, 8);
+          box("#657d73", x + 25, y - 5, 1, 8);
+        }
+        for (let y = top + 10; y < top + tall; y += 6) box("#c5b88b", x + 24, y, 4, 1);
+      }
+      for (const [y, color] of [[76, "#cbb57d"], [87, "#a5b5a3"], [98, "#5c9293"]]) {
+        box("#405e62", 4, y + 3, 214, 6);
+        box(color, 4, y, 214, 4);
+        box("#d6d4ad", 5, y, 212, 1);
+        for (let x = 10; x < 217; x += 26) box("#536e6c", x, y, 2, 9);
+      }
+      box("#4c6667", 122, 49, 7, 75);
+      box("#c6c7aa", 123, 51, 2, 72);
+      poly("#688989", 127, 51, 138, 42, 153, 42, 153, 49, 140, 49, 131, 57, 131, 93, 127, 93);
+      box("#d7cba0", 133, 116, 80, 14);
+      box("#3e6268", 140, 120, 14, 6);
+      box("#3e6268", 168, 120, 14, 6);
+      box("#8eaa9b", 141, 120, 11, 1);
+      box("#8eaa9b", 169, 120, 11, 1);
+      for (const x of [4, 210]) box("#527374", x, 111, 3, 23);
+      box("#67847b", 4, 110, 210, 2);
+    }), "پتروشیمی", 71, 5, 148, 23);
+
+    const tankFarm = makeArt(210, 100, (box, poly) => {
+      poly("#b9a27d", 0, 92, 33, 75, 183, 74, 210, 95, 199, 100, 0, 99);
+      for (const [x, y, w, h] of [[67, 4, 67, 68], [130, 23, 73, 64], [3, 29, 81, 61]]) {
+        poly("#b7bda7", x, y + 12, x + 7, y + 5, x + w - 9, y + 5, x + w, y + 12, x + w, y + h - 5, x + w - 7, y + h, x + 7, y + h, x, y + h - 5);
+        box("#d9d9ba", x + 5, y + 14, w * 0.24, h - 18);
+        box("#c4cbb2", x + w * 0.3, y + 14, w * 0.36, h - 17);
+        box("#91a297", x + w * 0.8, y + 14, w * 0.17, h - 19);
+        poly("#e2dfbd", x, y + 12, x + 9, y + 4, x + w - 10, y + 4, x + w, y + 12, x + w - 9, y + 18, x + 9, y + 18);
+        box("#859c91", x + 11, y + 11, w - 23, 1);
+        box("#b98e62", x + 2, y + h - 18, w - 4, 7);
+        box("#d3b27e", x + 3, y + h - 18, w - 6, 1);
+        box("#45666a", x + w / 2 - 7, y + 27, 14, 8);
+        box("#cdd5bc", x + w / 2 - 4, y + 29, 8, 1);
+        box("#4d6967", x + w - 12, y + 14, 1, h - 14);
+        box("#4d6967", x + w - 7, y + 14, 1, h - 14);
+        for (let yy = y + 18; yy < y + h; yy += 6) box("#829384", x + w - 11, yy, 4, 1);
+      }
+      box("#756b54", 8, 92, 192, 4);
+      box("#d2b579", 8, 91, 192, 2);
+      for (const x of [10, 59, 110, 161, 197]) box("#58706a", x, 88, 2, 10);
+    });
+
+    const pipes = makeArt(184, 69, (box, poly) => {
+      poly("#b9a078", 0, 63, 20, 55, 176, 55, 184, 66, 178, 69, 0, 68);
+      for (const x of [8, 49, 90, 132, 174]) {
+        box("#526e6b", x, 12, 4, 51);
+        box("#9fae96", x, 15, 1, 46);
+        poly("#6d8073", x, 36, x + 3, 36, x + 18, 60, x + 15, 60);
+      }
+      for (const [y, color, shine] of [[9, "#bda46d", "#e2cb94"], [21, "#a5b6a5", "#d8d9ba"], [33, "#5d8c8d", "#95b6ab"]]) {
+        box("#3e6061", 2, y + 3, 180, 8);
+        box(color, 2, y, 180, 7);
+        box(shine, 3, y + 1, 178, 2);
+        for (let x = 18; x < 183; x += 35) box("#597875", x, y - 1, 3, 11);
+      }
+      box("#a79c76", 113, 0, 3, 12);
+      box("#ccae73", 106, 1, 18, 2);
+      box("#55716b", 108, 0, 2, 5);
+      box("#55716b", 121, 0, 2, 5);
+    });
+
+    const crane = makeArt(157, 157, (box, poly) => {
+      poly("#bda780", 0, 151, 28, 142, 149, 142, 157, 156, 0, 156);
+      for (const x of [49, 108]) {
+        poly("#3e6268", x, 151, x + 13, 47, x + 21, 47, x + 9, 151);
+        poly("#99b6a7", x + 2, 147, x + 15, 49, x + 17, 49, x + 5, 147);
+        box("#405f64", x - 7, 147, 24, 6);
+      }
+      box("#42696d", 53, 89, 72, 5);
+      poly("#5b9294", 12, 3, 153, 36, 153, 48, 8, 14);
+      poly("#bfd2bc", 12, 3, 154, 36, 151, 39, 11, 7);
+      for (let x = 15; x < 143; x += 17) {
+        const y = 4 + x * 0.235;
+        poly("#365a63", x, y, x + 3, y + 1, x + 12, y + 12, x + 9, y + 11);
+      }
+      poly("#547d7a", 12, 4, 68, 51, 71, 51, 15, 6);
+      box("#385b63", 67, 43, 54, 13);
+      box("#91aca1", 68, 43, 52, 3);
+      box("#a5b8a4", 88, 49, 27, 18);
+      box("#294f5e", 92, 53, 20, 8);
+      box("#709a9d", 93, 54, 17, 2);
+      box("#3e5f65", 25, 18, 1, 89);
+      box("#3e5f65", 29, 19, 1, 88);
+      box("#bfaa70", 20, 106, 16, 5);
+      poly("#5c7770", 21, 111, 25, 116, 30, 116, 34, 111, 31, 111, 29, 113, 26, 113, 24, 111);
+      box("#d0bc85", 54, 143, 60, 3);
+    });
+
+    const containers = makeArt(156, 73, (box, poly) => {
+      poly("#b29b77", 0, 68, 20, 58, 148, 59, 156, 71, 0, 72);
+      for (const [x, y, tint, light] of [[5, 43, "#6e7774", "#acb19a"], [81, 39, "#47787d", "#7ca49c"], [16, 16, "#b07556", "#d4a579"], [92, 12, "#5f8e8a", "#a1bbab"]]) {
+        poly("#415f61", x, y + 4, x + 12, y, x + 70, y, x + 70, y + 24, x + 60, y + 28, x, y + 28);
+        box(tint, x, y + 5, 60, 23);
+        box(light, x + 1, y + 5, 58, 2);
+        for (let xx = x + 5; xx < x + 59; xx += 7) {
+          box("#3d5a5a", xx, y + 8, 1, 18);
+          box(light, xx + 1, y + 8, 1, 16);
+        }
+        box("#e0cba3", x + 23, y + 12, 17, 5);
+        box(tint, x + 25, y + 14, 13, 1);
+      }
+    });
+
+    const gate = labelScene(makeArt(230, 120, (box, poly) => {
+      poly("#b9a17c", 0, 113, 34, 91, 203, 91, 230, 116, 220, 120, 0, 119);
+      poly("#8d9c8d", 55, 110, 88, 78, 159, 78, 143, 113);
+      for (const x of [25, 165]) {
+        box("#526e6b", x, 29, 12, 81);
+        box("#d3cfab", x + 2, 31, 7, 75);
+        for (let y = 42; y < 105; y += 13) box("#a1946f", x + 2, y, 7, 3);
+      }
+      box("#3e6466", 18, 25, 170, 12);
+      box("#93a995", 20, 25, 166, 2);
+      for (let x = 3; x < 230; x += 7) {
+        if (x > 40 && x < 163) continue;
+        box("#658276", x, 66, 2, 39);
+      }
+      box("#607d72", 0, 69, 38, 2);
+      box("#607d72", 176, 69, 54, 2);
+      box("#d1c9a2", 183, 66, 41, 43);
+      box("#587b79", 187, 74, 33, 13);
+      box("#99b9a9", 188, 75, 29, 3);
+      box("#365d64", 198, 90, 13, 19);
+      box("#9ba990", 181, 62, 46, 5);
+      box("#d9c997", 71, 94, 98, 3);
+      for (let x = 74; x < 169; x += 13) box("#b06850", x, 94, 7, 3);
+      box("#c5a972", 167, 89, 6, 20);
+    }), "پایانه نفتی", 17, 0, 176, 25);
+
+    const barrier = makeArt(53, 27, (box, poly) => {
+      poly("#7f8e80", 1, 25, 5, 10, 48, 10, 52, 25);
+      poly("#c3c4a4", 5, 10, 10, 3, 43, 3, 48, 10);
+      box("#d5c9a4", 7, 12, 39, 7);
+      for (let x = 8; x < 45; x += 13) poly("#b88d53", x, 12, x + 7, 12, x + 2, 19, x - 3, 19);
+      box("#6e867e", 3, 23, 47, 2);
+    });
+    const salt = makeArt(34, 9, (box, poly) => {
+      poly("#c9bb93", 0, 6, 9, 3, 14, 4, 22, 0, 28, 2, 34, 6, 28, 8, 7, 8);
+      box("#e6dcc0", 6, 4, 8, 1);
+      box("#e9e0c7", 19, 2, 9, 1);
+      box("#daceac", 15, 6, 10, 1);
+    });
+    return { derrick, pumpjacks, flares, refinery, tankFarm, pipes, crane, containers, gate, barrier, salt,
+      petroSign: billboard("پتروشیمی"), unitSign: billboard("پتروشیمی شماره ۲"),
+      rigSign: billboard("دکل نفتی شماره ۴", "#806e4f"), baySign: billboard("خور موسی", "#306f76"),
+      terminalSign: billboard("پایانه نفتی"), mahshahrSign: billboard("ماهشهر", "#306f76") };
   }
 
   const entrance = labelScene(makeArt(174, 87, (box, poly) => {
@@ -656,11 +1030,16 @@
 
   const roadside = [];
   const poles = [];
+  const terminal = coastal ? makeTerminalScenery() : null;
   function place(art, x, z, meters, smooth = false) {
     roadside.push({ art, x, z, meters, smooth });
   }
+  function placeAnimated(frames, x, z, meters, rate) {
+    roadside.push({ art: frames[0], frames, x, z, meters, rate });
+  }
 
   const hazardSigns = { slag: makeHazardSign("slag"), repair: makeHazardSign("repair") };
+  if (!coastal) {
   place(entrance, 22, 222, 29, true);
   place(tank, 45, 277, 11);
   place(tank, 54, 300, 10);
@@ -692,7 +1071,7 @@
   place(datePalm, 16, 2048, 6.4);
   place(datePalm, -17, 3140, 6.9);
   place(datePalm, 21, 3720, 6.1);
-  for (const { type, x, z, length: span } of game.config.hazards) {
+  for (const { type, x, z, length: span } of config.hazards) {
     const side = Math.sign(x);
     place(hazardSigns[type], side * 9.5, z - span / 2 - 88, 2.6);
     place(hazardSigns[type], side * 9.5, z - span / 2 - 32, 2.2);
@@ -704,6 +1083,59 @@
     poles.push(z);
   }
   for (let z = 2360; z < 2780; z += 38) place(chevron, 9.5, z, 1.9);
+  } else {
+    const landmarkZ = (type, fallback) => config.landmarks?.find((landmark) => landmark.type === type)?.z ?? fallback;
+    place(terminal.derrick, 31, 145, 20);
+    placeAnimated(terminal.flares, -37, 118, 9, 7);
+    placeAnimated(terminal.pumpjacks, -25, 96, 22, 2);
+    place(terminal.pipes, 29, 100, 31);
+    place(terminal.tankFarm, 51, 230, 34);
+    place(terminal.mahshahrSign, -19, 170, 23, true);
+    place(terminal.gate, 26, landmarkZ("gate", 430), 36, true);
+    place(terminal.tankFarm, 51, 470, 31);
+    place(terminal.petroSign, 19, 665, 23, true);
+    place(terminal.pipes, 27, 820, 34);
+    place(terminal.refinery, 31, landmarkZ("refinery", 1120), 43, true);
+    placeAnimated(terminal.flares, 54, 1180, 10, 7);
+    placeAnimated(terminal.flares, 66, 1220, 8, 8);
+    place(terminal.unitSign, -20, 1420, 24, true);
+    place(terminal.refinery, -35, 1550, 43, true);
+    place(terminal.pipes, -29, 1660, 34);
+    place(terminal.rigSign, 19, 1780, 23, true);
+    place(terminal.derrick, 28, landmarkZ("derrick", 1900), 18);
+    place(terminal.derrick, 48, 1960, 16);
+    placeAnimated(terminal.pumpjacks, 25, 2110, 20, 2);
+    placeAnimated(terminal.pumpjacks, 43, 2160, 18, 2);
+    place(terminal.baySign, -19, 2380, 23, true);
+    place(terminal.tankFarm, 30, landmarkZ("tank", 2730), 39);
+    place(terminal.pipes, 24, 2880, 31);
+    place(terminal.terminalSign, 19, 3020, 23, true);
+    place(terminal.crane, -38, landmarkZ("quay", 3250), 31);
+    place(terminal.containers, 25, 3310, 29);
+    place(terminal.crane, -53, 3400, 28);
+    place(terminal.gate, 28, 3535, 37, true);
+    place(exitGantry, 0, engagementDeadline, 18.2);
+    // The coastal road continues through new compounds throughout the boss encounter.
+    for (let z = 3850, index = 0; z < length; z += 740, index++) {
+      const side = index % 2 ? -1 : 1;
+      place(terminal.tankFarm, side * 33, z, 38);
+      place(terminal.derrick, -side * 27, z + 180, 17);
+      placeAnimated(terminal.pumpjacks, -side * 35, z + 310, 21, 2);
+      place(terminal.refinery, side * 36, z + 480, 44, true);
+      placeAnimated(terminal.flares, side * 55, z + 520, 9, 7);
+      place(terminal.pipes, side * 26, z + 610, 30);
+      if (index % 2 === 0) place(terminal.crane, -46, z + 670, 30);
+    }
+    for (let z = 145; z < length; z += 238) {
+      if (z > 2350 && z < 3700 || z > 5250) place(terminal.barrier, -10.5, z, 4.8);
+      if (Math.floor(z / 238) % 3 === 0) place(terminal.containers, 32, z + 74, 22);
+    }
+    for (let z = 820; z < 1350; z += 53) place(chevron, -9.5, z, 1.9);
+    for (let z = 2430; z < 2790; z += 53) place(chevron, 9.5, z, 1.9);
+    for (const { type, x, z, length: span } of config.hazards) {
+      place(hazardSigns[type] ?? hazardSigns.repair, Math.sign(x) * 9.5, z - span / 2 - 60, 2.6);
+    }
+  }
 
   let seed = 91;
   function random() {
@@ -714,13 +1146,67 @@
   for (let z = 8; z < length + 40; z += 9) {
     for (const side of [-1, 1]) {
       const x = side * (roadHalfWidth + 1.8 + random() * 20);
-      const art = random() < 0.62 ? scrub : stone;
+      const art = coastal ? (random() < 0.83 ? terminal.salt : stone) : random() < 0.62 ? scrub : stone;
       place(art, x, z + random() * 6, 0.8 + random() * 1.5);
-      place(gravel, side * (roadHalfWidth + 2.4 + random() * 12), z + random() * 8, 1.2 + random() * 3);
+      place(coastal ? terminal.salt : gravel, side * (roadHalfWidth + 2.4 + random() * 12), z + random() * 8, 1.2 + random() * 3);
     }
   }
 
-  function sky(context, heading, x, elapsed) {
+  function terminalSky(context, heading, x, elapsed, distance) {
+    const drift = -heading * 43 - x * 0.3;
+    rectangle(context, "#7dabb0", 0, 0, width, height);
+    rectangle(context, "#97bbba", 0, 28, width, 18);
+    rectangle(context, "#b3c9bc", 0, 46, width, 17);
+    rectangle(context, "#d1cfb1", 0, 63, width, 14);
+    rectangle(context, "#e4d6b3", 0, 77, width, 11);
+    const sun = Math.round(68 + drift * 0.23);
+    polygon(context, "#e8d6a5", sun - 10, 36, sun + 9, 36, sun + 15, 42, sun + 15, 53, sun + 9, 59, sun - 10, 59, sun - 16, 53, sun - 16, 42);
+    polygon(context, "#fae8b5", sun - 7, 39, sun + 6, 39, sun + 12, 45, sun + 12, 51, sun + 6, 56, sun - 7, 56, sun - 12, 51, sun - 12, 45);
+    rectangle(context, "#ddcfb1", sun - 25, 49, 57, 1);
+    rectangle(context, "#d8ceb3", 202 + drift * 0.35, 57, 63, 1);
+    rectangle(context, "#c5c6ae", 218 + drift * 0.3, 60, 46, 1);
+    // Khor Musa is a broad, flat tidal inlet: keep the sea open between low industrial silhouettes.
+    rectangle(context, "#83b1a9", 0, 86, width, 3);
+    rectangle(context, "#4d9094", 0, 89, width, 8);
+    rectangle(context, "#659e9a", 0, 97, width, 8);
+    rectangle(context, "#b2c5aa", 0, 86, width, 1);
+    for (let i = 0; i < 13; i++) {
+      const ripple = ((i * 43 + drift * 0.15 - distance * 0.006) % 345 + 345) % 345 - 20;
+      rectangle(context, i % 2 ? "#9abab0" : "#80ada5", ripple, 91 + i % 4 * 3, 7 + i % 4 * 5, 1);
+    }
+    const port = Math.round(231 + drift * 0.6);
+    rectangle(context, "#6e8d89", port, 85, 95, 4);
+    for (const [offset, tall] of [[5, 17], [30, 23], [66, 14]]) {
+      rectangle(context, "#608789", port + offset, 85 - tall, 2, tall);
+      polygon(context, "#608789", port + offset - 10, 76 - tall, port + offset + 26, 82 - tall,
+        port + offset + 26, 84 - tall, port + offset - 10, 78 - tall);
+      rectangle(context, "#608789", port + offset + 21, 83 - tall, 1, 11);
+    }
+    const vessel = Math.round(135 + drift * 0.22 + Math.sin(elapsed * 0.02) * 2);
+    polygon(context, "#5c8386", vessel, 93, vessel + 43, 93, vessel + 37, 97, vessel + 6, 97);
+    rectangle(context, "#829e92", vessel + 6, 89, 11, 4);
+    rectangle(context, "#d3cba4", vessel + 8, 87, 7, 3);
+    rectangle(context, "#5c8386", vessel + 11, 81, 1, 6);
+    rectangle(context, "#a29276", 0, 99, 86, 5);
+    polygon(context, "#c4b38d", 0, 97, 37, 97, 58, 99, 76, 100, 91, 104, 0, 104);
+    const works = Math.round(-8 + drift * 0.5);
+    for (const [offset, tall] of [[8, 19], [27, 12], [50, 25], [68, 16]]) {
+      rectangle(context, "#8c9e8e", works + offset, 99 - tall, 5, tall);
+      rectangle(context, "#b1b69b", works + offset, 99 - tall, 2, tall);
+      rectangle(context, "#7d9389", works + offset - 3, 98 - tall, 11, 2);
+    }
+    rectangle(context, "#899c8e", works, 92, 83, 9);
+    rectangle(context, "#c0c5a6", works + 4, 91, 22, 2);
+    const flare = works + 51;
+    polygon(context, "#e4a35e", flare, 73, flare - 2, 68, flare + Math.sin(elapsed * 6), 63, flare + 4, 69, flare + 3, 73);
+    rectangle(context, "#c6b68f", 0, horizon, width, height - horizon);
+  }
+
+  function sky(context, heading, x, elapsed, distance) {
+    if (coastal) {
+      terminalSky(context, heading, x, elapsed, distance);
+      return;
+    }
     const drift = Math.round(-heading * 65 - x * 0.42);
     rectangle(context, "#789ca0", 0, 0, width, height);
     rectangle(context, "#8ba6a2", 0, 30, width, 16);
@@ -800,21 +1286,25 @@
       const a = project(Math.max(z, first));
       const index = Math.floor(z / segmentLength);
       const darker = Math.floor(index / 2) % 2 !== 0;
-      const yard = z >= 740 && z < 1570;
+      const yard = !coastal && z >= 740 && z < 1570;
       edges.push(a);
       if (yard) {
         if (yardEdge.length === 0) yardEdge.push(b);
         yardEdge.push(a);
       }
       if (Math.round(a.y) > Math.round(b.y)) {
-        rectangle(context, darker ? "#b99b75" : "#bea07b", 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
+        rectangle(context, coastal ? (darker ? "#c2b08b" : "#c8b791") : darker ? "#b99b75" : "#bea07b", 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
+        if (coastal && (z < 620 || (z > 2350 && z < 3700) || z > 5250)) {
+          roadStrip(context, "#dfd1a9", a, b, -31, 16);
+          roadStrip(context, darker ? "#528f91" : "#619b98", a, b, -34, 15);
+        }
         if (yard) {
           roadStrip(context, darker ? "#ae8b68" : "#b39270", a, b, 31, 23.8);
         }
-        roadStrip(context, "#9b795a", a, b, 0, roadHalfWidth + 0.75);
-        roadStrip(context, darker ? "#454851" : "#4b4d55", a, b, 0, roadHalfWidth);
+        roadStrip(context, coastal ? "#a99c77" : "#9b795a", a, b, 0, roadHalfWidth + 0.75);
+        roadStrip(context, coastal ? (darker ? "#45585f" : "#4b6065") : darker ? "#454851" : "#4b4d55", a, b, 0, roadHalfWidth);
         for (const side of [-1, 1]) {
-          roadStrip(context, darker ? "#474a52" : "#4d4f56", a, b, side * 3.0, 1.1);
+          roadStrip(context, coastal ? (darker ? "#475c62" : "#4d6367") : darker ? "#474a52" : "#4d4f56", a, b, side * 3.0, 1.1);
         }
       }
       const dashStart = Math.max(a.z, z + 3);
@@ -826,7 +1316,7 @@
     }
     // Keep pixel coverage for markings thinner than one logical pixel.
     for (const side of [-1, 1]) {
-      thinRoadStrip(context, "#bab6a0", edges, side * (roadHalfWidth - 0.26), 0.068);
+      thinRoadStrip(context, coastal ? "#e2d9b8" : "#bab6a0", edges, side * (roadHalfWidth - 0.26), 0.068);
     }
     if (yardEdge.length) thinRoadStrip(context, "#9e7c5e", yardEdge, 10.1, 0.075);
     for (const dash of dashes) thinRoadStrip(context, "#d8c486", dash, 0, 0.079);
@@ -885,14 +1375,25 @@
       }
     }
 
-    for (const { type, x, z, width: span, length: depth } of state.hazards) {
+    if (coastal && state.boss.oilWarning > 0) {
+      const lane = state.boss.oilLane;
+      if (Number.isFinite(lane) && Math.floor(state.elapsed * 7) % 2 === 0) {
+        for (let z = state.player.z + 12; z < state.player.z + 34; z += 6) {
+          band("#e9bd7a", lane - 1.65, 0.1, z, z + 3);
+          band("#e9bd7a", lane + 1.65, 0.1, z, z + 3);
+        }
+      }
+    }
+
+    for (const { type, source, x, z, width: span, length: depth } of state.hazards) {
       const start = z - depth / 2;
       const end = z + depth / 2;
       if (end < first || start > last) continue;
       if (type === "oil") {
-        for (let row = 0; row < oilSpill.height; row++) {
-          const back = Math.min(last, end - depth * row / oilSpill.height);
-          const front = Math.max(first, end - depth * (row + 1) / oilSpill.height);
+        const spill = source === "boss" ? bossOilSpill : oilSpill;
+        for (let row = 0; row < spill.height; row++) {
+          const back = Math.min(last, end - depth * row / spill.height);
+          const front = Math.max(first, end - depth * (row + 1) / spill.height);
           if (front >= back) continue;
           const top = Math.round(project(back).y);
           const rows = Math.round(project(front).y) - top;
@@ -900,7 +1401,7 @@
           const point = project((front + back) / 2);
           const w = Math.round(span * point.scale);
           const left = Math.round(point.x + x * point.scale - w / 2);
-          if (w >= 1) context.drawImage(oilSpill, 0, row, oilSpill.width, 1, left, top, w, rows);
+          if (w >= 1) context.drawImage(spill, 0, row, spill.width, 1, left, top, w, rows);
         }
         continue;
       }
@@ -936,9 +1437,9 @@
     const w = Math.round(center + span / 2) - left;
     const base = Math.round(point.y);
     if (rearBumper) {
-      // Row 20 is the visible rear bumper of the boss sprite.
+      // Each boss's native bumper row stays on the physical rear contact point.
       const h = Math.round(tall);
-      return { left, top: base - Math.round(h * 20 / art.height), w, h };
+      return { left, top: base - Math.round(h * targetBumperRow / art.height), w, h };
     }
     const top = Math.round(point.y - tall);
     return { left, top, w, h: base - top };
@@ -1077,7 +1578,9 @@
     const first = camera.z + near;
     const last = camera.z + viewDistance;
     const onScreen = ({ z }) => z >= first && z <= last;
-    const objects = roadside.filter(onScreen);
+    const objects = roadside.filter(onScreen).map((object) => object.frames ? {
+      ...object, art: object.frames[Math.floor(state.elapsed * object.rate + object.z) % object.frames.length]
+    } : object);
     function addTraffic(vehicle, dimensions, sprite) {
       if (vehicle.z > last) return;
       const bounds = trafficBounds(vehicle, dimensions, sprite, state.player.z, project);
@@ -1087,10 +1590,10 @@
     }
 
     state.trucks.forEach((truck, index) => {
-      addTraffic(truck, vehicles.truck, truckSprites[index]);
+      addTraffic(truck, vehicles.truck, truckSprites[index % truckSprites.length]);
     });
     for (const car of state.traffic) {
-      addTraffic(car, vehicles.traffic, trafficSprites[car.style]);
+      addTraffic(car, vehicles.traffic, trafficSprites[car.style % trafficSprites.length]);
     }
     if (onScreen(state.target)) {
       const damage = encounter.health - state.boss.hp;
@@ -1241,7 +1744,7 @@
           poleBounds.set(z, spriteBounds(project(z), poleX, poleMeters, dryPole));
         }
       }
-      sky(context, camera.heading, player.x, state.elapsed);
+      sky(context, camera.heading, player.x, state.elapsed, player.z);
       drawRoad(context, camera, project);
       drawSurfaceFeatures(context, state, camera, project);
       drawDeadlineStripe(context, camera, project);
@@ -1262,8 +1765,33 @@
       }
     }
 
-    return { draw };
+    return { draw, dispose() {
+      foreground?.player.remove();
+      foreground?.sparks.remove();
+    } };
   }
 
-  game.renderer = { create };
+  return { create };
+  }
+
+  game.renderer = {
+    create(canvas) {
+      let currentStage = -1;
+      let scene;
+      return {
+        draw(state, previous, fraction) {
+          const stageIndex = state.stageIndex ?? 0;
+          if (currentStage !== stageIndex) {
+            scene?.dispose();
+            const stage = game.stages?.[stageIndex] ?? game.config;
+            scene = createStageRenderer(stage).create(canvas);
+            currentStage = stageIndex;
+            previous = null;
+          }
+          scene.draw(state, previous, fraction);
+        },
+        dispose() { scene?.dispose(); }
+      };
+    }
+  };
 })();

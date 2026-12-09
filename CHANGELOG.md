@@ -1,5 +1,12 @@
 # Changelog
 
+## V2
+
+- Added Khor Musa Terminal, a coastal oil and petrochemical pursuit in Mahshahr, Khuzestan. Original pixel art includes oil derricks, refinery tanks, Persian signs, and the tidal bay on the horizon.
+- Connected the stages with a short radio dispatch and a fade through black. Retries restart the current stage.
+- Added the T-74 Breakwater with seven health points and up to three telegraphed oil drops per encounter.
+- Composed a faster dark synth track for the Mahshahr approach. Both encounters use the original boss track.
+
 ## V1.6.7
 
 - Made rear hits count at lower closing speeds and with more room to line up the bumpers. Light taps and glancing scrapes still cause no damage.

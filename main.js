@@ -1,10 +1,12 @@
 (() => {
   "use strict";
 
-  const { config, input, renderer, simulation, audio } = window.Steelshift;
+  const { stages, input, renderer, simulation, audio } = window.Steelshift;
   const byId = (id) => document.getElementById(id);
   const canvas = byId("game");
   const screen = canvas.parentElement;
+  const stageName = byId("stage-name");
+  const stageLocation = byId("stage-location");
   const overlay = byId("overlay");
   const panelTitle = byId("panel-title");
   const panelCopy = byId("panel-copy");
@@ -25,8 +27,7 @@
   const hud = byId("hud");
   const hudHealth = byId("hud-health");
   const healthReading = byId("health-reading");
-  const healthPips = Array.from({ length: config.encounter.health }, () => document.createElement("span"));
-  byId("health-bar").replaceChildren(...healthPips);
+  const healthBar = byId("health-bar");
   const encounterCue = byId("encounter-cue");
   const results = byId("results");
   const resultIcon = byId("result-icon");
@@ -34,24 +35,38 @@
   const resultHits = byId("result-hits");
   const resultTime = byId("result-time");
   const resultBest = byId("result-best");
+  const interlude = byId("interlude");
+  const radioCard = byId("interlude-radio");
+  const arrivalCard = byId("interlude-arrival");
+  const arrivalTitle = byId("arrival-title");
+  const arrivalLocation = byId("arrival-location");
+  const interludeBlack = byId("interlude-black");
 
   const panels = {
-    ready: ["Pursuit ready", `Close to ${config.encounter.range} m, then land ${config.encounter.health} rear or side hits in ${config.encounter.duration} s.`, "Start chase", "Space"],
+    ready: ["Pursuit ready", "", "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
-    won: ["Mission complete", "The target has stopped.", "Run again", "Space"],
+    won: ["Mission complete", "Both targets have stopped.", "Run again", "Space"],
     lost: ["Mission failed", "The target reached the exit before engagement.", "Retry chase", "Space"],
   };
 
   const step = 1 / 120;
   const kmhPerMeterPerSecond = 3.6;
   const soundKey = "steelshift.soundMuted";
-  const bestKey = "steelshift.v1.6.bestTime";
+  const bestKeys = ["steelshift.v1.6.bestTime", "steelshift.v2.mahshahr.bestTime"];
+  const bestTimes = bestKeys.map((key) => {
+    const time = Number(readPreference(key));
+    return Number.isFinite(time) && time > 0 ? time : Infinity;
+  });
+  const interludeTiming = { radio: 0.4, fade: 3.2, swap: 3.85, reveal: 4.05, clear: 4.7, drive: 5.55 };
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scene = renderer.create(canvas);
   const sound = audio.create();
   const controls = input.create({ start, pause: togglePause, sound: toggleSound });
   let state = simulation.createState();
+  let stage = stages[0];
   let muted = readPreference(soundKey) === "1";
-  let bestTime = Number(readPreference(bestKey));
+  let healthPips;
+  let interludeTime = 0;
   let previousTime = null;
   let previousPose = null;
   let accumulated = 0;
@@ -59,8 +74,8 @@
   let shownPhase;
   let shownPower;
 
-  if (!Number.isFinite(bestTime) || bestTime <= 0) bestTime = null;
   updateSoundButton();
+  updateStage();
 
   function readPreference(key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
@@ -68,6 +83,27 @@
 
   function writePreference(key, value) {
     try { window.localStorage.setItem(key, value); } catch { /* Keep the preference for this tab. */ }
+  }
+
+  function recordWin() {
+    const { stageIndex, elapsed } = state;
+    const isRecord = elapsed < bestTimes[stageIndex];
+    if (isRecord) {
+      bestTimes[stageIndex] = elapsed;
+      writePreference(bestKeys[stageIndex], String(elapsed));
+    }
+    return { bestTime: bestTimes[stageIndex], isRecord };
+  }
+
+  function updateStage() {
+    stage = stages[state.stageIndex];
+    stageName.textContent = stage.title;
+    stageLocation.textContent = stage.location;
+    screen.setAttribute("aria-label", `${stage.title} pursuit`);
+    canvas.setAttribute("aria-label", `Rear view of the S-91 GT on ${stage.title}`);
+    healthPips = Array.from({ length: stage.encounter.health }, () => document.createElement("span"));
+    healthBar.replaceChildren(...healthPips);
+    shownPhase = undefined;
   }
 
   function updateSoundButton() {
@@ -84,10 +120,17 @@
   }
 
   function start() {
+    if (state.mode === "transition") {
+      interludeTime = Math.max(interludeTime, interludeTiming.fade);
+      return;
+    }
     if (state.mode === "running" || state.mode === "paused") return;
     sound.unlock();
     sound.begin();
-    state = simulation.createState();
+    const stageIndex = state.mode === "won" ? 0 : state.stageIndex;
+    const stageChanged = stageIndex !== state.stageIndex;
+    state = simulation.createState(Math.random, stageIndex);
+    if (stageChanged) updateStage();
     state.mode = "running";
     resetFrameClock();
     canvas.focus({ preventScroll: true });
@@ -95,6 +138,58 @@
     updatePanel();
     updateAudio();
     scene.draw(state);
+  }
+
+  function beginInterlude() {
+    recordWin();
+    state.mode = "transition";
+    controls.clear();
+    interludeTime = 0;
+    radioCard.hidden = true;
+    arrivalCard.hidden = true;
+    interludeBlack.style.opacity = "0";
+    interlude.hidden = false;
+  }
+
+  function advanceInterlude(delta) {
+    const { radio, fade, swap, reveal, clear, drive } = interludeTiming;
+    interludeTime += delta;
+    const showRadio = interludeTime >= radio && interludeTime < swap;
+    if (showRadio && radioCard.hidden && interludeTime < fade) sound.play("relay");
+    radioCard.hidden = !showRadio;
+
+    if (interludeTime >= swap && state.stageIndex === 0) {
+      state = simulation.createState(Math.random, 1);
+      state.mode = "transition";
+      updateStage();
+      arrivalTitle.textContent = stage.title;
+      arrivalLocation.textContent = stage.location;
+      arrivalCard.hidden = false;
+    }
+
+    const fadeOut = (interludeTime - fade) / (swap - fade);
+    const fadeIn = (clear - interludeTime) / (clear - reveal);
+    const darkness = Math.max(0, Math.min(1, fadeOut, fadeIn));
+    interludeBlack.style.opacity = reducedMotion.matches ? Number(interludeTime >= swap && interludeTime < reveal) : darkness;
+
+    // Let the stopped target smoke during the radio dispatch while the score stays final.
+    const pose = state.stageIndex === 0 ? {
+      ...state,
+      elapsed: state.elapsed + interludeTime,
+      boss: { ...state.boss, hitFlash: Math.max(0, state.boss.hitFlash - interludeTime) },
+    } : state;
+    scene.draw(pose);
+
+    if (interludeTime >= drive) {
+      interlude.hidden = true;
+      state.mode = "running";
+      sound.begin();
+      resetFrameClock();
+      canvas.focus({ preventScroll: true });
+    }
+    updateHud();
+    updatePanel();
+    updateAudio();
   }
 
   function togglePause() {
@@ -144,12 +239,13 @@
     const isWin = shownMode === "won";
     const isLoss = shownMode === "lost";
     const isResult = isWin || isLoss;
-    const isRecord = isWin && (bestTime === null || state.elapsed < bestTime);
+    const { bestTime, isRecord } = isWin ? recordWin() : {};
     overlay.hidden = !panel;
     results.hidden = !isResult;
     resultBest.parentElement.hidden = !isWin;
     screen.classList.toggle("is-won", isWin);
     screen.classList.toggle("is-lost", isLoss);
+    screen.classList.toggle("is-transition", shownMode === "transition");
     resultIcon.hidden = !isResult;
     resultRecord.hidden = !isRecord;
     resultRecord.textContent = isRecord ? "New best" : "";
@@ -158,20 +254,18 @@
     if (!panel) return;
     const [title, copy, label, key] = panel;
     panelTitle.textContent = title;
-    panelCopy.textContent = state.failure === "timeout" ? "Time ran out during the fight." : copy;
+    const { range, health, duration } = stage.encounter;
+    panelCopy.textContent = shownMode === "ready" ? `Close to ${range} m, then land ${health} rear or side hits in ${duration} s.` :
+      state.failure === "timeout" ? "Time ran out during the fight." : copy;
     panelCopy.hidden = !panelCopy.textContent;
     actionLabel.textContent = label;
     actionKey.textContent = key;
     action.setAttribute("aria-keyshortcuts", isPaused ? "Escape" : "Space");
 
     if (isResult) {
-      if (isRecord) {
-        bestTime = state.elapsed;
-        writePreference(bestKey, String(bestTime));
-      }
-      resultHits.textContent = `${config.encounter.health - state.boss.hp} / ${config.encounter.health}`;
+      resultHits.textContent = `${health - state.boss.hp} / ${health}`;
       resultTime.textContent = `${state.elapsed.toFixed(2)} s`;
-      resultBest.textContent = bestTime === null ? "—" : `${bestTime.toFixed(2)} s`;
+      if (isWin) resultBest.textContent = `${bestTime.toFixed(2)} s`;
       action.focus({ preventScroll: true });
     }
   }
@@ -186,6 +280,7 @@
 
   function updateHud() {
     const { boss, player, target } = state;
+    const { health } = stage.encounter;
     const isBoss = state.phase === "boss";
     const isResult = state.mode === "won" || state.mode === "lost";
     const targetGap = target.z - player.z;
@@ -213,20 +308,22 @@
       deadlineUnit.textContent = "s";
     } else {
       deadlineLabel.textContent = "To deadline";
-      displayDistance(Math.max(0, config.engagementDeadline - target.z), deadline, deadlineUnit);
+      displayDistance(Math.max(0, stage.engagementDeadline - target.z), deadline, deadlineUnit);
     }
     if (!isBoss) {
       showCue("");
       return;
     }
 
-    healthReading.textContent = `${boss.hp} / ${config.encounter.health}`;
+    healthReading.textContent = `${boss.hp} / ${health}`;
     healthPips.forEach((pip, index) => pip.classList.toggle("filled", index < boss.hp));
     hudHealth.classList.toggle("is-critical", boss.hp <= 1);
     hudHealth.classList.toggle("is-hit", boss.hitFlash > 0);
-    let cue = boss.engagedCue > 0 ? "Boss engaged" : "";
+    const engagementMessage = state.stageIndex === 0 ? "Boss engaged" : stage.bossName;
+    let cue = boss.engagedCue > 0 ? engagementMessage : "";
     if (boss.warning < 0) cue = "← Swerve left";
     if (boss.warning > 0) cue = "Swerve right →";
+    if (boss.oilWarning > 0) cue = "Oil drop ahead";
     showCue(state.mode === "running" ? cue : "");
   }
 
@@ -243,7 +340,7 @@
     const steeringLoad = Math.max(0, (Math.abs(player.steer) - 0.18) / 0.82);
     const turning = brake * 0.64 + steeringLoad * 0.78;
     const scrub = speedFactor * Math.min(1, Math.max(player.offRoad || player.slipTimer > 0 ? 0.72 : 0, turning));
-    sound.setScene(state.mode, state.phase);
+    sound.setScene(state.mode, state.phase, state.stageIndex);
     sound.update({ speed: player.speed, throttle, scrub, offRoad: player.offRoad });
     for (const event of state.events.splice(0)) sound.play(event);
   }
@@ -251,7 +348,9 @@
   function frame(time) {
     const delta = previousTime === null ? 0 : Math.min((time - previousTime) / 1000, 0.1);
     previousTime = time;
-    if (state.mode === "running") {
+    if (state.mode === "transition") {
+      if (!document.hidden) advanceInterlude(delta);
+    } else if (state.mode === "running") {
       accumulated += delta;
       while (accumulated >= step && state.mode === "running") {
         const previousHealth = state.boss.hp;
@@ -264,6 +363,7 @@
           break;
         }
       }
+      if (state.mode === "won" && state.stageIndex === 0) beginInterlude();
       if (previousPose && state.mode === "running") {
         scene.draw(state, previousPose, accumulated / step);
       } else {
