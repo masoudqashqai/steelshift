@@ -870,14 +870,14 @@
     const rearWeight = Math.max(0, Math.min(1, (height + 14 - rear.y) / 32));
     const drawX = centerX + (rearX - centerX) * rearWeight;
     const alongsideBottom = height - Math.max(0, Math.min(16, 68 - tall));
-    const departure = (tall + height - alongsideBottom) * passed ** 2;
-    const drawY = Math.min(rear.y, alongsideBottom - tall * (1 - bumperRow / art.height)) + departure;
-    const left = Math.round(drawX - span / 2);
+    const drawY = Math.min(rear.y, alongsideBottom - tall * (1 - bumperRow / art.height));
+    const w = Math.round(span);
     const h = Math.round(tall);
+    const top = drawY - Math.round(h * bumperRow / art.height);
     return {
-      left,
-      top: Math.round(drawY) - Math.round(h * bumperRow / art.height),
-      w: Math.round(drawX + span / 2) - left,
+      left: Math.round(drawX - w / 2),
+      top: Math.round(top + (height - top) * passed ** 2),
+      w,
       h
     };
   }
@@ -974,12 +974,17 @@
     const onScreen = ({ z }) => z >= first && z <= last;
     const objects = roadside.filter(onScreen);
     function addTraffic(vehicle, dimensions, art, bumperRow, size) {
-      if (!onScreen(vehicle)) return;
-      const z = vehicle.z - dimensions.length / 2;
-      const passed = Math.max(0, (state.player.z - vehicle.z) / (followDistance - near));
-      const bounds = trafficBounds(project(vehicle.z), project(Math.max(first, z)),
+      if (vehicle.z > last) return;
+      const playerZ = state.player.z;
+      const halfLength = dimensions.length / 2;
+      const passed = Math.max(0, (playerZ - vehicle.z) / (followDistance - near));
+      // Keep the alongside projection as the sprite slides out of the viewport.
+      const drawZ = Math.max(playerZ, vehicle.z);
+      const bounds = trafficBounds(project(drawZ), project(Math.max(first, drawZ - halfLength)),
         vehicle.x, dimensions.width * size, art, bumperRow, passed);
-      objects.push({ z, art, bounds });
+      if (bounds.top >= height || bounds.top + bounds.h <= 0 ||
+          bounds.left >= width || bounds.left + bounds.w <= 0) return;
+      objects.push({ z: vehicle.z - halfLength, art, bounds });
     }
 
     state.trucks.forEach((truck, index) => {
@@ -1047,8 +1052,8 @@
     }
 
     // Composite the rigid sprite above the pixel grid for subpixel vertical motion.
-    const amplitude = state.mode === "running" ? Math.min(1, state.player.speed / 18) / 3 : 0;
-    const vibration = Math.sin(state.elapsed * 2 * Math.PI * 3) * amplitude;
+    const amplitude = state.mode === "running" ? 0.12 * Math.min(1, state.player.speed / 18) : 0;
+    const vibration = Math.sin(state.elapsed * 2 * Math.PI * 10) * amplitude;
     layer.style.left = `${100 * x / width}%`;
     layer.style.top = `${100 * y / height}%`;
     layer.style.translate = `0 ${100 * vibration / coupe.height}%`;
@@ -1057,14 +1062,19 @@
   function createForeground(canvas) {
     if (!canvas.parentElement) return null;
 
+    const desktopScale = 3;
     const player = document.createElement("canvas");
     player.className = "player-layer";
-    player.width = coupe.width;
-    player.height = coupe.height;
-    player.style.width = `${100 * player.width / width}%`;
-    player.style.height = `${100 * player.height / height}%`;
+    player.width = coupe.width * desktopScale;
+    player.height = coupe.height * desktopScale;
+    player.style.width = `${100 * coupe.width / width}%`;
+    player.style.height = `${100 * coupe.height / height}%`;
+    player.style.imageRendering = "auto";
     player.setAttribute("aria-hidden", "true");
-    player.getContext("2d").drawImage(coupe, 0, 0);
+    // Scale the pixel art first, then translate the whole layer at display resolution.
+    const playerContext = player.getContext("2d");
+    playerContext.imageSmoothingEnabled = false;
+    playerContext.drawImage(coupe, 0, 0, player.width, player.height);
 
     const sparks = document.createElement("canvas");
     sparks.className = "spark-layer";

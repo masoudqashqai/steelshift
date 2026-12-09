@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.5.1
+
+- Held traffic sprites at their alongside scale through the final visible frame of an overtake.
+- Tuned the rigid player sprite's vertical vibration to 10 Hz with a 0.12 logical pixel peak.
+
 ## V1.5
 
 - Added subtle subpixel vibration to the rigid S-91 GT sprite.
