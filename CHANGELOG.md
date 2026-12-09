@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.3
+
+- Stabilized the camera during impacts and softened the S-91 GT's body vibration.
+- Aligned the boss rear bumper and player front bumper with the swept contact footprint and placed sparks at the point of impact.
+- Switched the HUD to km/h for speed and to meters or kilometers for distance.
+- Added Persian roadside signs and redrew the steel slab yard with stacked plates and rolled coils.
+
 ## V1.2
 
 - Added gap-aware boss pacing and swept contact so passing attempts leave the boss ahead and lining up behind it still gives a clean shot.

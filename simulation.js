@@ -30,6 +30,8 @@
         timeLeft: config.encounter.duration,
         engagedCue: 0,
         hitFlash: 0,
+        contactX: 0,
+        contactZ: 0,
         warning: 0,
         disabled: false,
         latched: false,
@@ -192,8 +194,11 @@
 
   function resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ) {
     const { boss, player, target } = state;
-    const sideClearance = (config.vehicles.player.width + config.vehicles.target.width) / 2;
-    const endClearance = (config.vehicles.player.length + config.vehicles.target.length) / 2;
+    const playerHalfWidth = config.vehicles.player.width / 2;
+    const targetHalfWidth = config.vehicles.target.width / 2;
+    const targetHalfLength = config.vehicles.target.length / 2;
+    const sideClearance = playerHalfWidth + targetHalfWidth;
+    const endClearance = config.vehicles.player.length / 2 + targetHalfLength;
     const previousSide = previousX - previousTargetX;
     const previousEnd = previousZ - previousTargetZ;
     const side = player.x - target.x;
@@ -227,6 +232,10 @@
 
     if (newContact && boss.cooldown === 0 && crossingRear &&
         Math.abs(contactSide) <= rearAlignment && closingSpeed >= rearClosingSpeed) {
+      const overlapLeft = Math.max(-targetHalfWidth, contactSide - playerHalfWidth);
+      const overlapRight = Math.min(targetHalfWidth, contactSide + playerHalfWidth);
+      boss.contactX = target.x + (overlapLeft + overlapRight) / 2;
+      boss.contactZ = target.z - targetHalfLength;
       damageBoss(state);
     } else if (rearContact && closingSpeed > 0) {
       player.speed = Math.min(player.speed, Math.max(0, target.speed - 4.5));

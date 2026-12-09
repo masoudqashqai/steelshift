@@ -18,6 +18,7 @@
   const speed = byId("speed");
   const speedLabel = byId("speed-label");
   const gap = byId("gap");
+  const gapUnit = byId("gap-unit");
   const deadline = byId("deadline");
   const deadlineLabel = byId("deadline-label");
   const deadlineUnit = byId("deadline-unit");
@@ -39,7 +40,7 @@
   };
 
   const step = 1 / 120;
-  const mphPerMeterPerSecond = 2.236936;
+  const kmhPerMeterPerSecond = 3.6;
   const soundKey = "steelshift.soundMuted";
   const bestKey = "steelshift.v1.2.bestTime";
   const scene = renderer.create(canvas);
@@ -149,6 +150,14 @@
     }
   }
 
+  function displayDistance(meters, reading, unit) {
+    const magnitude = Math.abs(meters);
+    const kilometers = magnitude >= 1000;
+    const distance = kilometers ? (magnitude / 1000).toFixed(2) : Math.ceil(magnitude);
+    reading.textContent = `${meters < 0 ? "−" : ""}${distance}`;
+    unit.textContent = kilometers ? "km" : "m";
+  }
+
   function updateHud() {
     const { boss, player, target } = state;
     const isBoss = state.phase === "boss";
@@ -159,16 +168,20 @@
       hud.classList.toggle("is-boss", isBoss);
       hudHealth.hidden = !isBoss;
       deadlineLabel.textContent = isBoss ? "Escape in" : "To deadline";
-      deadlineUnit.textContent = isBoss ? "s" : "m";
     }
     if (shownBoost !== boostActive) {
       shownBoost = boostActive;
       speedLabel.textContent = boostActive ? "Boost" : "Speed";
       speedLabel.parentElement.classList.toggle("is-boosting", boostActive);
     }
-    speed.textContent = Math.round(player.speed * mphPerMeterPerSecond);
-    gap.textContent = `${targetGap < 0 ? "−" : ""}${Math.ceil(Math.abs(targetGap))}`;
-    deadline.textContent = isBoss ? (Math.ceil(boss.timeLeft * 10) / 10).toFixed(1) : Math.ceil(Math.max(0, config.engagementDeadline - target.z));
+    speed.textContent = Math.round(player.speed * kmhPerMeterPerSecond);
+    displayDistance(targetGap, gap, gapUnit);
+    if (isBoss) {
+      deadline.textContent = (Math.ceil(boss.timeLeft * 10) / 10).toFixed(1);
+      deadlineUnit.textContent = "s";
+    } else {
+      displayDistance(Math.max(0, config.engagementDeadline - target.z), deadline, deadlineUnit);
+    }
     if (!isBoss) {
       showCue("");
       return;
@@ -206,8 +219,11 @@
     if (state.mode === "running") {
       accumulated += delta;
       while (accumulated >= step && state.mode === "running") {
+        const previousHealth = state.boss.hp;
         simulation.step(state, controls.drive, step);
         accumulated -= step;
+        // Present the resolved contact pose before advancing past the impact.
+        if (state.boss.hp < previousHealth) break;
       }
       scene.draw(state, controls.drive.throttle);
       updateHud();

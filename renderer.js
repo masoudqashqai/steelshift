@@ -214,15 +214,29 @@
     box("#7e7566", 13, 5, 2, 3);
   });
 
-  const slabStack = makeArt(61, 29, (box, poly) => {
-    poly("#81664e", 0, 25, 7, 20, 51, 19, 61, 24, 58, 28, 0, 28);
-    box("#5c4d43", 7, 22, 43, 4);
-    for (const [x, y, color] of [[2, 20, "#736b63"], [5, 15, "#8a7a6e"], [2, 10, "#736b63"], [7, 5, "#958477"]]) {
-      poly("#b1a093", x, y, x + 7, y - 5, x + 49, y - 5, x + 54, y);
-      box(color, x, y, 54, 4);
-      box("#cdab8e", x + 2, y, 47, 1);
-      box("#514c49", x + 48, y + 1, 5, 2);
+  const slabStack = makeArt(70, 32, (box, poly) => {
+    poly("#8a705a", 0, 29, 13, 23, 62, 23, 70, 28, 63, 31, 0, 31);
+    for (const x of [10, 48]) box("#66513f", x, 26, 11, 4);
+    for (const y of [22, 16, 10, 4]) {
+      poly("#747c80", 3, y, 14, y - 4, 67, y - 4, 56, y);
+      poly("#353c42", 56, y, 67, y - 4, 67, y + 1, 56, y + 5);
+      box("#262d32", 3, y, 53, 6);
+      box("#4e565b", 3, y + 1, 53, 4);
+      box("#a7adac", 3, y, 53, 1);
+      box("#7e6d53", 12, y + 5, 6, 1);
+      box("#7e6d53", 44, y + 5, 6, 1);
     }
+  });
+
+  const coil = makeArt(40, 31, (box, poly) => {
+    poly("#876e57", 0, 27, 11, 23, 39, 23, 39, 29, 5, 31);
+    box("#594b3d", 3, 26, 34, 3);
+    poly("#505a60", 5, 9, 19, 3, 31, 3, 38, 9, 39, 19, 33, 25, 19, 28, 8, 24);
+    poly("#858f91", 3, 10, 8, 5, 18, 5, 24, 9, 27, 15, 25, 22, 20, 27, 10, 28, 5, 24, 2, 18);
+    poly("#454f56", 5, 11, 9, 7, 18, 7, 23, 11, 25, 16, 22, 23, 18, 25, 10, 25, 6, 21, 4, 16);
+    poly("#20282d", 9, 12, 12, 10, 17, 10, 21, 14, 21, 19, 17, 22, 12, 22, 8, 18);
+    poly("#667276", 8, 17, 12, 20, 16, 20, 20, 16, 21, 19, 17, 22, 12, 22, 8, 18);
+    poly("#a8aeaa", 8, 6, 19, 5, 32, 3, 28, 5, 19, 7, 8, 8);
   });
 
   const shed = makeArt(94, 40, (box, poly) => {
@@ -316,6 +330,26 @@
     });
   }
 
+  function makePersianSign(label, signWidth) {
+    const art = makeArt(signWidth, 57, (box) => {
+      for (const x of [12, signWidth - 16]) {
+        box("#544f46", x, 29, 4, 28);
+        box("#9d947f", x, 29, 1, 28);
+      }
+      box("#333e3e", 0, 0, signWidth, 37);
+      box("#b0aa83", 2, 2, signWidth - 4, 33);
+      box("#294b49", 4, 4, signWidth - 8, 29);
+    });
+    const context = art.getContext("2d");
+    context.direction = "rtl";
+    context.textAlign = "center";
+    context.textBaseline = "alphabetic";
+    context.font = "bold 22px Tahoma, Arial, sans-serif";
+    context.fillStyle = "#fff1c8";
+    context.fillText(label, signWidth / 2, 25, signWidth - 12);
+    return art;
+  }
+
   const exitGantry = makeArt(114, 38, (box, poly) => {
     box("#a38b69", 0, 35, 7, 3);
     box("#a38b69", 107, 35, 7, 3);
@@ -336,15 +370,16 @@
 
   const roadside = [];
   const poles = [];
-  function place(art, x, z, meters) {
-    roadside.push({ art, x, z, meters });
+  function place(art, x, z, meters, smooth = false) {
+    roadside.push({ art, x, z, meters, smooth });
   }
 
   const bypassSign = makeSign("BYPASS", "#527570");
-  const slabYardSign = makeSign("SLAB YARD", "#736950");
   const hazardSigns = { slag: makeSign("SLAG", "#9c5036"), repair: makeSign("ROUGH", "#856033") };
   place(bypassSign, 10, 62, 4.8);
-  place(slabYardSign, 10.1, 777, 5.7);
+  place(makePersianSign("فولاد", 70), -10, 141, 6.8, true);
+  place(makePersianSign("استیل کربن راکتور", 171), 15.5, 488, 14, true);
+  place(makePersianSign("انبار تختال", 116), 12, 776, 10.8, true);
   place(shed, 31, 159, 21);
   place(tank, 39, 210, 8.8);
   place(tank, 51, 230, 9.5);
@@ -370,10 +405,14 @@
     place(hazardSigns[type], side * 9.5, z - span / 2 - 88, 6.4);
     place(hazardSigns[type], side * 9.5, z - span / 2 - 32, 5.2);
   }
-  for (let z = 820; z < 1500; z += 45) {
-    place(slabStack, 17 + z % 7, z, 9.6);
-    place(slabStack, 27 + z % 9, z + 16, 11.4);
-  }
+  place(slabStack, 14, 809, 9.8);
+  place(slabStack, 24, 820, 11.4);
+  place(coil, 16, 835, 5.4);
+  place(slabStack, 19, 858, 10.8);
+  place(slabStack, 29, 874, 11.4);
+  place(coil, 33, 888, 6.3);
+  place(slabStack, 17, 1320, 10.8);
+  place(slabStack, 27, 1337, 11.4);
   for (let z = 37; z < length; z += 138) {
     place(dryPole, -14.5, z, 3.8);
     poles.push(z);
@@ -591,15 +630,19 @@
       const side = boss.warning;
       rectangle(context, "#ffcf70", x + w * side * 0.33 - unit, top + h * 0.66, 3 * unit, 2 * unit);
     }
-    if (boss.hitFlash > 0) {
-      const spread = 1 - Math.min(1, boss.hitFlash / 0.33);
-      for (let index = 0; index < 14; index++) {
-        const side = index % 2 ? 1 : -1;
-        const dx = (6 + index % 5 + spread * (7 + index % 4 * 3)) * side * unit;
-        const dy = (index % 7 - 3) * spread * 4.2 * unit;
-        const color = ["#fff2b5", "#ffc86a", "#ee7a52"][index % 3];
-        rectangle(context, color, x + dx, top + h * 0.85 + dy, 3 * unit - spread, 1 + (index % 3 === 0));
-      }
+  }
+
+  function drawContactSparks(context, boss, camera, project) {
+    if (boss.hitFlash <= 0.26 || boss.contactZ - camera.z < near) return;
+    const point = project(boss.contactZ);
+    const x = point.x + boss.contactX * point.scale;
+    const spread = (0.55 - boss.hitFlash) / 0.29;
+    for (let index = 0; index < 14; index++) {
+      const side = index % 2 ? 1 : -1;
+      const dx = (1 + spread * (7 + index % 4 * 4)) * side;
+      const dy = (index % 7 - 3) * spread * 4.2;
+      const color = ["#fff2b5", "#ffc86a", "#ee7a52"][index % 3];
+      rectangle(context, color, x + dx, point.y + dy, 3 - spread, 1 + (index % 3 === 0));
     }
   }
 
@@ -617,21 +660,25 @@
     }
     if (onScreen(state.target)) {
       const damage = encounter.health - state.boss.hp;
-      objects.push({ ...state.target, art: targetCars[damage], meters: vehicles.target.width * vehicleArtScale, target: true });
+      objects.push({ ...state.target, z: state.target.z - vehicles.target.length / 2,
+        art: targetCars[damage], meters: vehicles.target.width, target: true });
     }
     for (const pad of state.boostPads) {
       if (!pad.collected && onScreen(pad)) objects.push({ ...pad, art: boostIcon, meters: 2.25 });
     }
 
     objects.sort((a, b) => b.z - a.z);
-    for (const { z, x, meters, art, target } of objects) {
+    for (const { z, x, meters, art, target, smooth } of objects) {
       const point = project(z);
       const w = Math.round(point.scale * meters);
       const h = Math.round(w * art.height / art.width);
       const centerX = Math.round(point.x + x * point.scale);
       if (w < 1 || h < 1 || centerX + w / 2 < 0 || centerX - w / 2 > width) continue;
-      const top = Math.round(point.y - h);
+      // Row 20 is the visible rear bumper of the boss sprite.
+      const top = Math.round(point.y) - (target ? Math.round(h * 20 / art.height) : h);
+      if (smooth) context.imageSmoothingEnabled = true;
       context.drawImage(art, Math.round(centerX - w / 2), top, w, h);
+      if (smooth) context.imageSmoothingEnabled = false;
       if (target) {
         if (state.phase === "boss") drawTargetEffects(context, state, centerX, top, w, h);
         if (!state.boss.disabled && z - state.player.z < 240) {
@@ -642,7 +689,7 @@
     }
   }
 
-  function drawPlayer(context, state, x, y, throttle) {
+  function drawPlayerEffects(context, state, x, y) {
     const { player } = state;
     const rough = player.offRoad || player.roughTimer > 0;
     if (rough && player.speed > 5) {
@@ -661,10 +708,22 @@
         }
       }
     }
-    const phase = state.elapsed * (99 + player.speed * 0.57);
-    const vibration = rough || state.boostTime > 0 ? 1.8 : Math.max(throttle, Math.min(0.7, player.speed / 65));
-    const bob = Math.round(Math.sin(phase) * vibration);
-    context.drawImage(coupe, Math.round(x - coupe.width / 2), Math.round(y - 23) + bob);
+  }
+
+  function drawPlayerBody(context, state, front, centerX, throttle) {
+    const player = state.player;
+    const rough = player.offRoad || player.roughTimer > 0;
+    const vibration = rough || state.boostTime > 0 ? 1 : Math.max(throttle * 0.55, Math.min(0.55, player.speed / 110));
+    const bob = Math.round(Math.sin(state.elapsed * 34) * vibration);
+    const halfBumper = front.scale * vehicles.player.width / 2;
+    const x = Math.round(front.x);
+    const y = Math.round(front.y);
+    const bodyX = Math.round(centerX);
+    const roof = y + 4 + bob;
+    polygon(context, "#929c9d", x - halfBumper, y, x + halfBumper, y,
+      bodyX + 24, roof + 10, bodyX - 24, roof + 10);
+    rectangle(context, "#bec5c0", x - halfBumper, y, halfBumper * 2, 1);
+    context.drawImage(coupe, bodyX - coupe.width / 2, roof);
   }
 
   function create(canvas) {
@@ -674,10 +733,9 @@
     function draw(state, throttle = 0) {
       const { player } = state;
       const roadAtPlayer = sampleRoad(player.z);
-      const contact = player.hitTimer > 0 ? Math.sin(state.elapsed * 70) * Math.min(0.13, player.hitTimer * 0.3) : 0;
       const camera = {
         z: player.z - followDistance,
-        center: roadAtPlayer.center - roadAtPlayer.heading * followDistance + player.x * 0.78 + contact,
+        center: roadAtPlayer.center - roadAtPlayer.heading * followDistance + player.x * 0.78,
         heading: roadAtPlayer.heading
       };
       function project(z) {
@@ -695,7 +753,11 @@
       drawWorld(context, state, camera, project);
       const point = project(player.z);
       const x = point.x + player.x * point.scale;
-      drawPlayer(context, state, x, point.y, throttle);
+      drawPlayerEffects(context, state, x, point.y);
+      const front = project(player.z + vehicles.player.length / 2);
+      front.x += player.x * front.scale;
+      drawPlayerBody(context, state, front, x, throttle);
+      drawContactSparks(context, state.boss, camera, project);
     }
 
     return { draw };
