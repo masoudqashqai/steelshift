@@ -32,7 +32,7 @@
   const resultBest = byId("result-best");
 
   const panels = {
-    ready: ["Pursuit ready", "Pass the slab trucks and close to 40 m. Land three clean hits from behind.", "Start chase", "Space"],
+    ready: ["Pursuit ready", "Weave past traffic and close to 40 m. Land three clean hits from behind.", "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
     won: ["Boss disabled", "", "Run again", "Space"],
     lost: ["Target escaped", "The target reached the bypass exit.", "Retry chase", "Space"],
@@ -41,7 +41,7 @@
   const step = 1 / 120;
   const mphPerMeterPerSecond = 2.236936;
   const soundKey = "steelshift.soundMuted";
-  const bestKey = "steelshift.v1.1.bestTime";
+  const bestKey = "steelshift.v1.2.bestTime";
   const scene = renderer.create(canvas);
   const sound = audio.create();
   const controls = input.create({ start, pause: togglePause, sound: toggleSound });
@@ -209,7 +209,7 @@
         simulation.step(state, controls.drive, step);
         accumulated -= step;
       }
-      scene.draw(state);
+      scene.draw(state, controls.drive.throttle);
       updateHud();
       updatePanel();
       updateAudio();

@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.2
+
+- Added gap-aware boss pacing and swept contact so passing attempts leave the boss ahead and lining up behind it still gives a clean shot.
+- Replaced the score with two distinct dark synth loops and a crossfade into the boss encounter.
+- Added four marked Boost pads, four lighter traffic vehicles, and two lane-local hazards with separate sound cues.
+- Added render-only S-91 GT vibration under load, with a stronger response on Boost and rough ground.
+
 ## V1.1
 
 - Added an original seamless industrial arcade score, a synchronized boss layer, a responsive engine, tire scrub, and distinct event cues using local Web Audio synthesis.

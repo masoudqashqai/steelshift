@@ -36,12 +36,29 @@
       player: { width: 1.86, length: 4.46 },
       target: { width: 1.78, length: 4.21 },
       truck: { width: 2.55, length: 12.4 },
+      traffic: { width: 1.79, length: 4.28 },
     },
     target: { x: 2.9, z: 710, speed: 46.5 },
     trucks: [
       { x: -3, z: 155, speed: 25 },
       { x: 3, z: 410, speed: 29 },
     ],
-    boost: { x: -3, z: 1860, radius: 1.55, duration: 2.4, speedBonus: 12 },
+    traffic: [
+      { x: -2.85, z: 300, speed: 28, style: 0 },
+      { x: 2.85, z: 560, speed: 36, style: 1 },
+      { x: -2.95, z: 890, speed: 34, style: 2 },
+      { x: 2.95, z: 1240, speed: 38, style: 3 },
+    ],
+    boost: { duration: 2.4, speedBonus: 12 },
+    boostPads: [
+      { x: 3, z: 620, width: 3.2, length: 16 },
+      { x: -3, z: 1860, width: 3.2, length: 16 },
+      { x: 3, z: 2260, width: 3.2, length: 16 },
+      { x: -3, z: 3000, width: 3.2, length: 16 },
+    ],
+    hazards: [
+      { type: "slag", x: -3.1, z: 1172, width: 4, length: 28, speedFactor: 0.72 },
+      { type: "repair", x: 3.05, z: 2145, width: 4, length: 42, speedFactor: 0.8 },
+    ],
   };
 })();

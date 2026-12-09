@@ -3,29 +3,37 @@
 
   const game = window.Steelshift;
   const sampleRate = 24000;
-  const beat = 60 / 144;
-  const tick = beat / 4;
-  const measure = beat * 4;
-  const bars = 8;
   const tau = Math.PI * 2;
   const frequency = (note) => 440 * 2 ** ((note - 69) / 12);
-  const roots = [40, 43, 36, 35, 40, 43, 36, 35];
-  const chords = [[52, 55, 59], [55, 59, 62], [48, 52, 55], [47, 51, 54]];
-  const melody = [
-    [[0, 76, 2], [3, 79, 2], [6, 81, 3], [10, 79, 2], [13, 74, 2]],
-    [[0, 74, 3], [4, 76, 2], [7, 79, 3], [12, 83, 3]],
-    [[0, 84, 3], [4, 83, 2], [7, 79, 2], [10, 76, 3], [14, 74, 2]],
-    [[0, 75, 4], [6, 78, 2], [9, 81, 2], [12, 78, 2], [15, 75, 1]],
-    [[0, 76, 3], [4, 79, 2], [7, 83, 3], [11, 81, 2], [14, 79, 2]],
-    [[0, 74, 3], [4, 79, 2], [7, 81, 2], [10, 83, 2], [13, 86, 3]],
-    [[0, 84, 3], [4, 83, 2], [7, 79, 2], [10, 76, 3], [14, 79, 2]],
-    [[0, 78, 3], [4, 75, 2], [7, 71, 3], [11, 75, 2], [14, 78, 2]],
+  const approachRoots = [40, 40, 41, 43, 40, 40, 36, 35];
+  const approachMotif = [
+    [[0, 64, 3.2], [5, 67, 1.8], [9, 66, 3.1], [14, 64, 1.6]],
+    [[2, 59, 3.6], [8, 62, 2.4], [13, 64, 2.7]],
+    [[0, 65, 4.1], [7, 64, 2.4], [12, 60, 3.5]],
+    [[1, 62, 2.3], [6, 67, 2.2], [10, 69, 3.1]],
+    [[0, 64, 3.2], [5, 67, 1.8], [9, 66, 3.1], [14, 64, 1.6]],
+    [[2, 59, 3.6], [8, 62, 2.4], [13, 67, 2.7]],
+    [[0, 72, 3.6], [6, 67, 2.7], [11, 64, 3.1]],
+    [[2, 63, 2.8], [7, 66, 2.2], [11, 59, 4.5]],
   ];
-  const bassLine = [[0, 0, 2.6], [3, 12, 0.75], [4, 0, 1.8], [7, 7, 0.85],
-    [8, 0, 2.4], [11, 12, 0.8], [12, 0, 1.8], [14, 7, 1.35]];
+  const approachBass = [[0, 0, 3.2], [5, -12, 1.3], [8, 0, 2.8], [12, 7, 1.4], [14, 0, 1.6]];
+  const bossRoots = [37, 37, 38, 37, 33, 40, 38, 36];
+  const bossRiff = [
+    [[0, 61], [2, 61], [3, 64], [6, 62], [8, 59], [11, 61], [13, 56], [15, 59]],
+    [[0, 61], [2, 61], [3, 68], [6, 67], [8, 64], [11, 62], [13, 59], [15, 56]],
+    [[0, 62], [2, 69], [3, 65], [6, 64], [8, 62], [11, 57], [13, 60], [15, 62]],
+    [[0, 61], [2, 64], [3, 67], [6, 68], [8, 64], [11, 62], [13, 61], [15, 56]],
+    [[0, 57], [2, 57], [3, 60], [6, 62], [8, 64], [11, 67], [13, 64], [15, 60]],
+    [[0, 64], [2, 67], [3, 68], [6, 71], [8, 68], [11, 67], [13, 62], [15, 59]],
+    [[0, 62], [2, 69], [3, 65], [6, 64], [8, 62], [11, 57], [13, 60], [15, 62]],
+    [[0, 60], [2, 63], [3, 66], [6, 60], [8, 58], [11, 55], [13, 58], [15, 60]],
+  ];
+  const bossBass = [[0, 0, 1.65], [2, 0, 0.75], [3, 7, 1.3], [5, 0, 0.8], [6, 12, 1.45],
+    [8, 0, 1.6], [10, 0, 0.72], [11, 7, 1.55], [13, 0, 0.8], [14, 0, 1.6]];
+  const musicLevels = { approach: 0.57, boss: 0.48 };
+  const crossfade = 0.28;
 
-  function noiseGenerator() {
-    let seed = 0x5ca11ab;
+  function noiseGenerator(seed = 0x5ca11ab) {
     return () => {
       seed ^= seed << 13;
       seed ^= seed >>> 17;
@@ -67,60 +75,99 @@
     return Math.sin(angle) * Math.exp(-time * 22);
   }
 
-  function percussion(samples, base, note, noise) {
-    for (const step of [0, 6, 8, 11]) write(samples, base + step * tick, 0.17, 0.27, kick);
-    for (const step of [4, 12]) {
-      write(samples, base + step * tick, 0.125, 0.21, (time) =>
-        (noise() * 0.78 + Math.sin(tau * 172 * time) * 0.22) * Math.exp(-time * 28));
-    }
-    for (const step of [2, 5, 7, 10, 14, 15]) {
-      write(samples, base + step * tick, step === 14 ? 0.086 : 0.042, 0.054, (time) =>
-        (noise() - noise()) * Math.exp(-time * 105));
-    }
-    write(samples, base + 15.5 * tick, 0.075, 0.052, (time) =>
-      Math.sin(tau * frequency(note + 24) * time + Math.sin(tau * 391 * time) * 2.5) * Math.exp(-time * 52));
+  function snare(noise, weight) {
+    return (time) => (noise() * 0.78 + Math.sin(tau * weight * time) * 0.22) * Math.exp(-time * 31);
   }
 
-  function makeMusic(context) {
-    const frames = Math.round(bars * measure * sampleRate);
-    const score = context.createBuffer(1, frames, sampleRate);
-    const pressure = context.createBuffer(1, frames, sampleRate);
-    const scoreData = score.getChannelData(0);
-    const pressureData = pressure.getChannelData(0);
+  function metallicTap(time) {
+    const body = Math.sin(tau * 374 * time) + 0.44 * Math.sin(tau * 611 * time) + 0.22 * Math.sin(tau * 873 * time);
+    return body * Math.exp(-time * 13);
+  }
+
+  function mutedKeys(note) {
+    const pitch = frequency(note);
+    return (time, position) => {
+      const angle = tau * pitch * time;
+      const swell = Math.min(1, time * 40) * (1 - position * 0.76);
+      return swell * (0.76 * Math.sin(angle) + 0.25 * Math.sin(angle * 2) + 0.11 * Math.sin(angle * 3 + Math.sin(angle) * 1.7));
+    };
+  }
+
+  function alarmLead(note) {
+    const pitch = frequency(note);
+    return (time, position) => {
+      const angle = tau * pitch * time;
+      const edge = Math.exp(-time * 23);
+      return (0.54 * Math.sin(angle) + 0.36 * Math.sin(angle * 2 + edge * 2.1 * Math.sin(angle * 3)) +
+        0.16 * Math.sin(angle * 5)) * (1 - position * 0.47);
+    };
+  }
+
+  function fanRumble(samples) {
+    for (let index = 0; index < samples.length; index++) {
+      const turn = tau * index / samples.length;
+      const wobble = 0.71 + 0.16 * Math.sin(6 * turn) + 0.12 * Math.sin(17 * turn);
+      const rotor = Math.sin(511 * turn) + 0.39 * Math.sin(1022 * turn + 0.7) + 0.26 * Math.sin(513 * turn);
+      const air = Math.sin(871 * turn + 1.1 * Math.sin(19 * turn)) + 0.38 * Math.sin(1337 * turn);
+      samples[index] = 0.022 * wobble * rotor + 0.009 * air;
+    }
+  }
+
+  function makeApproach(context) {
+    const tick = 15 / 108;
+    const track = context.createBuffer(1, Math.round(approachRoots.length * 16 * tick * sampleRate), sampleRate);
+    const samples = track.getChannelData(0);
     const noise = noiseGenerator();
-    roots.forEach((root, bar) => {
-      const base = bar * measure;
-      percussion(scoreData, base, root, noise);
-      for (const [step, note, duration] of bassLine) {
-        write(scoreData, base + step * tick, duration * tick, 0.29, fmBass(root + note));
+    fanRumble(samples);
+    for (const [bar, root] of approachRoots.entries()) {
+      const base = bar * 16 * tick;
+      for (const [step, pitch, duration] of approachBass) {
+        write(samples, base + step * tick, duration * tick, 0.30, fmBass(root + pitch));
       }
-      for (const [step, note, duration] of melody[bar]) {
-        const voice = chipTone(note);
-        write(scoreData, base + step * tick, duration * tick * 0.9, 0.175, voice);
-        write(scoreData, base + (step + 3) * tick, duration * tick * 0.82, 0.023, voice);
+      for (const [step, note, duration] of approachMotif[bar]) {
+        write(samples, base + step * tick, duration * tick, 0.18, mutedKeys(note));
+        write(samples, base + (step + 3.5) * tick, duration * tick * 0.82, 0.028, mutedKeys(note));
       }
-      for (const step of [2, 10, 13]) {
-        for (const note of chords[bar % chords.length]) {
-          write(scoreData, base + step * tick, 1.5 * tick, 0.047, (time, position) => {
-            const angle = tau * frequency(note) * time;
-            return (Math.sin(angle) + 0.36 * Math.sin(angle * 3)) * (1 - position);
-          });
-        }
+      for (const step of [0, 7, 10]) write(samples, base + step * tick, 0.15, 0.23, kick);
+      for (const step of [4, 12]) write(samples, base + step * tick, 0.095, 0.16, snare(noise, 153));
+      for (const step of [2, 6, 11, 14]) {
+        write(samples, base + step * tick, 0.048, 0.047, (time) => (noise() - noise()) * Math.exp(-time * 114));
       }
-      for (const step of [0, 4, 8, 12]) write(pressureData, base + step * tick, 0.16, 0.22, kick);
-      for (const step of [1, 5, 9, 13, 15]) {
-        write(pressureData, base + step * tick, 0.08, 0.14, (time) =>
-          (noise() * 0.45 + Math.sin(tau * 674 * time + 2.4 * Math.sin(tau * 927 * time))) * Math.exp(-time * 68));
+      write(samples, base + (bar % 2 ? 15.5 : 6.5) * tick, 0.48, 0.068, metallicTap);
+    }
+    return track;
+  }
+
+  function makeBoss(context) {
+    const tick = 15 / 164;
+    const track = context.createBuffer(1, Math.round(bossRoots.length * 16 * tick * sampleRate), sampleRate);
+    const samples = track.getChannelData(0);
+    const noise = noiseGenerator(0x61b27d);
+    for (const [bar, root] of bossRoots.entries()) {
+      const base = bar * 16 * tick;
+      for (const [step, pitch, duration] of bossBass) {
+        write(samples, base + step * tick, duration * tick, 0.33, fmBass(root + pitch));
       }
-      for (const step of [2, 6, 10, 14]) {
-        write(pressureData, base + step * tick, 1.23 * tick, 0.24, fmBass(root - 12));
+      for (const [step, note] of bossRiff[bar]) {
+        const accent = step === 0 || step === 6 || step === 11;
+        write(samples, base + step * tick, (accent ? 1.72 : 0.75) * tick, accent ? 0.25 : 0.17, alarmLead(note));
       }
-    });
-    return [score, pressure];
+      for (const step of [0, 3, 6, 8, 11, 14]) write(samples, base + step * tick, 0.115, step % 8 ? 0.17 : 0.31, kick);
+      for (const step of [4, 12]) write(samples, base + step * tick, 0.102, 0.25, snare(noise, 211));
+      for (const step of [1, 2, 5, 7, 9, 10, 13, 15]) {
+        write(samples, base + step * tick, step % 2 ? 0.043 : 0.032, 0.084, (time) =>
+          (noise() * 0.57 + Math.sin(tau * 617 * time + 2.8 * Math.sin(tau * 923 * time))) * Math.exp(-time * 101));
+      }
+      write(samples, base + 14.5 * tick, 0.17, 0.095, (time) => metallicTap(time) * Math.exp(-time * 18));
+    }
+    return track;
   }
 
   function makeCue(context, event) {
-    const duration = { engage: 0.36, boost: 0.46, truckHit: 0.28, bossHit: 0.37, win: 0.93, lose: 0.75 }[event];
+    const duration = {
+      engage: 0.31, boost: 0.46, truckHit: 0.28, trafficHit: 0.21, bossHit: 0.37,
+      slag: 0.39, repair: 0.29, win: 0.93, lose: 0.75,
+    }[event];
     if (!duration) return null;
     const buffer = context.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
     const samples = buffer.getChannelData(0);
@@ -130,7 +177,7 @@
       const notes = {
         win: [64, 67, 71, 76, 79],
         lose: [67, 64, 60, 59],
-        engage: [52, 64],
+        engage: [49, 55],
       }[event];
       const interval = event === "engage" ? 0.1 : 0.125;
       notes.forEach((note, i) => write(samples, i * interval, i === notes.length - 1 ? duration - i * interval : interval,
@@ -142,12 +189,27 @@
         const grit = noise() * 0.18 * Math.exp(-time * 11);
         return (Math.sin(angle + Math.sin(angle * 1.5)) * 0.62 + grit) * Math.sin(Math.PI * position);
       });
+    } else if (event === "slag") {
+      let grit = 0;
+      write(samples, 0, duration, 0.58, (time) => {
+        const spark = noise();
+        grit += (spark - grit) * 0.28;
+        const chatter = 0.58 + 0.42 * Math.sin(tau * (29 * time - 16 * time * time)) ** 2;
+        return (0.65 * grit + 0.48 * spark) * Math.exp(-time * 9) * chatter;
+      });
+    } else if (event === "repair") {
+      for (const [at, pitch, level] of [[0, 77, 0.39], [0.07, 53, 0.53], [0.15, 69, 0.37]]) {
+        write(samples, at, 0.13, level, (time) =>
+          (0.69 * Math.sin(tau * pitch * time) + 0.34 * noise()) * Math.exp(-time * 32));
+      }
     } else {
       const solid = event === "bossHit";
-      write(samples, 0, duration, solid ? 0.61 : 0.52, (time) => {
+      const light = event === "trafficHit";
+      const resonance = solid ? 557 : light ? 316 : 190;
+      write(samples, 0, duration, solid ? 0.68 : light ? 0.36 : 0.52, (time) => {
         const thud = Math.sin(tau * (55 * time + 3 * (1 - Math.exp(-time * 46)))) * Math.exp(-time * 33);
         const crack = noise() * Math.exp(-time * (solid ? 27 : 48));
-        const ring = Math.sin(tau * (solid ? 557 : 190) * time + Math.sin(tau * 271 * time) * 2) * Math.exp(-time * 17);
+        const ring = Math.sin(tau * resonance * time + Math.sin(tau * 271 * time) * 2) * Math.exp(-time * 17);
         return 0.52 * thud + 0.65 * crack + (solid ? 0.53 : 0.22) * ring;
       });
     }
@@ -216,10 +278,41 @@
       return source;
     }
 
+    function startMusic(running, kind, when, position, fade = 0) {
+      const gain = context.createGain();
+      const level = musicLevels[kind];
+      gain.gain.value = fade ? 0 : level;
+      if (fade) {
+        gain.gain.setValueAtTime(0, when);
+        gain.gain.linearRampToValueAtTime(level, when + fade);
+      }
+      gain.connect(running.musicBus);
+      const source = loop(tracks[kind], gain, when, position);
+      const voice = { source, gain, kind, when, position };
+      running.voices.add(voice);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        running.voices.delete(voice);
+      };
+      running.score = voice;
+    }
+
+    function changeMusic() {
+      const previous = transport.score;
+      const when = Math.max(context.currentTime + 0.006, transport.when);
+      previous.gain.gain.cancelScheduledValues(when);
+      previous.gain.gain.setValueAtTime(previous.gain.gain.value, when);
+      previous.gain.gain.linearRampToValueAtTime(0, when + crossfade);
+      previous.source.stop(when + crossfade);
+      offset = 0;
+      startMusic(transport, phase, when, offset, crossfade);
+    }
+
     function startTransport() {
       if (!context || transport) return;
       if (!tracks) {
-        tracks = makeMusic(context);
+        tracks = { approach: makeApproach(context), boss: makeBoss(context) };
         scrubNoise = context.createBuffer(1, sampleRate, sampleRate);
         const noise = noiseGenerator();
         const samples = scrubNoise.getChannelData(0);
@@ -231,14 +324,8 @@
       gate.gain.value = 0;
       gate.gain.setTargetAtTime(1, when, 0.014);
 
-      const music = context.createGain();
-      const boss = context.createGain();
-      music.gain.value = 0.49;
-      boss.gain.value = phase === "boss" ? 0.48 : 0;
-      music.connect(gate);
-      boss.connect(gate);
-      const score = loop(tracks[0], music, when, offset);
-      const pressure = loop(tracks[1], boss, when, offset);
+      const musicBus = context.createGain();
+      musicBus.connect(gate);
 
       const motorFilter = context.createBiquadFilter();
       motorFilter.type = "lowpass";
@@ -260,8 +347,9 @@
       tireFilter.connect(tireGain).connect(gate);
       const tire = loop(scrubNoise, tireFilter, when);
 
-      transport = { gate, when, boss, motor, sub, motorFilter, motorGain, tireGain,
-        sources: [score, pressure, motor, sub, tire], nodes: [gate, music, boss, motorFilter, motorGain, tireFilter, tireGain] };
+      transport = { gate, when, musicBus, motor, sub, motorFilter, motorGain, tireGain, voices: new Set(),
+        sources: [motor, sub, tire], nodes: [gate, musicBus, motorFilter, motorGain, tireFilter, tireGain] };
+      startMusic(transport, phase, when, offset);
     }
 
     function stopTransport(remember) {
@@ -269,7 +357,8 @@
       const previous = transport;
       transport = null;
       const now = context.currentTime;
-      if (remember) offset = (offset + Math.max(0, now - previous.when)) % tracks[0].duration;
+      const { score } = previous;
+      if (remember) offset = (score.position + Math.max(0, now - score.when)) % tracks[score.kind].duration;
       const end = now + 0.03;
       nextStart = end;
       previous.gate.gain.cancelScheduledValues(now);
@@ -278,6 +367,7 @@
         for (const node of [...previous.sources, ...previous.nodes]) node.disconnect();
       };
       for (const source of previous.sources) source.stop(end);
+      for (const voice of previous.voices) voice.source.stop(end);
     }
 
     function clearCues() {
@@ -292,12 +382,11 @@
     }
 
     function setScene(nextMode, nextPhase) {
-      const changed = phase !== nextPhase;
       mode = nextMode;
       phase = nextPhase;
       if (mode === "running") {
         startTransport();
-        if (transport && changed) transport.boss.gain.setTargetAtTime(phase === "boss" ? 0.48 : 0, context.currentTime, 0.13);
+        if (transport && transport.score.kind !== phase) changeMusic();
       } else {
         stopTransport(mode === "paused");
         if (mode === "paused" || mode === "ready") clearCues();
@@ -312,7 +401,7 @@
       transport.motor.frequency.setTargetAtTime(pitch, now, 0.06);
       transport.sub.frequency.setTargetAtTime(pitch * 0.5, now, 0.06);
       transport.motorFilter.frequency.setTargetAtTime(260 + ratio * 560 + throttle * 220, now, 0.07);
-      transport.motorGain.gain.setTargetAtTime(0.013 + 0.024 * ratio + 0.028 * throttle, now, 0.06);
+      transport.motorGain.gain.setTargetAtTime(0.012 + 0.021 * ratio + 0.025 * throttle, now, 0.06);
       transport.tireGain.gain.setTargetAtTime(scrub * 0.14, now, 0.05);
     }
 
@@ -321,6 +410,14 @@
       if (!cues.has(event)) cues.set(event, makeCue(context, event));
       const buffer = cues.get(event);
       if (!buffer) return;
+      const now = context.currentTime;
+      if (transport && ["boost", "bossHit", "slag", "repair"].includes(event)) {
+        const volume = transport.musicBus.gain;
+        volume.cancelScheduledValues(now);
+        volume.setValueAtTime(volume.value, now);
+        volume.setTargetAtTime(0.55, now, 0.015);
+        volume.setTargetAtTime(1, now + 0.15, 0.09);
+      }
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(master);
@@ -329,7 +426,7 @@
         cueVoices.delete(source);
       };
       cueVoices.add(source);
-      source.start(context.currentTime + (event === "win" ? 0.13 : 0));
+      source.start(now + (event === "win" ? 0.13 : 0));
     }
 
     return { unlock, setMuted, begin, setScene, update, play };

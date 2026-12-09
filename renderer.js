@@ -150,6 +150,31 @@
 
   const truckSprites = [makeTruck("#657d72"), makeTruck("#a9955d")];
 
+  function makeTraffic(body, highlight, roof) {
+    return makeArt(38, 23, (box, poly) => {
+      poly("#2d292b", 0, 20, 7, 17, 31, 17, 38, 20, 34, 22, 4, 22);
+      box("#292831", 4, 16, 5, 6);
+      box("#292831", 29, 16, 5, 6);
+      poly("#343944", 1, 13, 7, 10, 10, roof + 2, 14, roof, 24, roof, 28, roof + 2,
+        31, 10, 37, 13, 37, 19, 33, 21, 5, 21, 1, 19);
+      poly(body, 3, 14, 8, 11, 12, roof + 2, 26, roof + 2, 30, 11, 35, 14, 35, 18, 32, 19, 6, 19, 3, 18);
+      poly("#35474d", 13, roof + 4, 25, roof + 4, 28, 11, 10, 11);
+      box("#677675", 14, roof + 4, 10, 1);
+      box(highlight, 7, 12, 24, 2);
+      box("#434348", 5, 16, 28, 3);
+      box("#d76952", 5, 15, 5, 2);
+      box("#d76952", 28, 15, 5, 2);
+      box("#c2b694", 16, 16, 6, 2);
+    });
+  }
+
+  const trafficSprites = [
+    makeTraffic("#648783", "#99ada0", 2),
+    makeTraffic("#a98b56", "#ccbb8d", 1),
+    makeTraffic("#76778e", "#a3a6af", 4),
+    makeTraffic("#ac7664", "#cbb193", 3),
+  ];
+
   const boostIcon = makeArt(17, 22, (box, poly) => {
     box("#535c55", 2, 19, 13, 2);
     box("#2d776d", 4, 17, 9, 2);
@@ -261,9 +286,10 @@
 
   const letters = {
     A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], D: [6, 5, 5, 5, 6],
-    E: [7, 4, 6, 4, 7], I: [7, 2, 2, 2, 7], L: [4, 4, 4, 4, 7],
+    E: [7, 4, 6, 4, 7], G: [7, 4, 5, 5, 7], H: [5, 5, 7, 5, 5],
+    I: [7, 2, 2, 2, 7], L: [4, 4, 4, 4, 7], O: [7, 5, 5, 5, 7],
     P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], S: [7, 4, 7, 1, 7],
-    T: [7, 2, 2, 2, 2], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2],
+    T: [7, 2, 2, 2, 2], U: [5, 5, 5, 5, 7], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2],
   };
 
   function pixelText(box, label, x, y, color) {
@@ -316,6 +342,7 @@
 
   const bypassSign = makeSign("BYPASS", "#527570");
   const slabYardSign = makeSign("SLAB YARD", "#736950");
+  const hazardSigns = { slag: makeSign("SLAG", "#9c5036"), repair: makeSign("ROUGH", "#856033") };
   place(bypassSign, 10, 62, 4.8);
   place(slabYardSign, 10.1, 777, 5.7);
   place(shed, 31, 159, 21);
@@ -338,6 +365,11 @@
   place(tank, -43, 4090, 13);
   place(shed, 31, 4330, 28);
   place(gantry, -38, 4640, 29);
+  for (const { type, x, z, length: span } of game.config.hazards) {
+    const side = Math.sign(x);
+    place(hazardSigns[type], side * 9.5, z - span / 2 - 88, 6.4);
+    place(hazardSigns[type], side * 9.5, z - span / 2 - 32, 5.2);
+  }
   for (let z = 820; z < 1500; z += 45) {
     place(slabStack, 17 + z % 7, z, 9.6);
     place(slabStack, 27 + z % 9, z + 16, 11.4);
@@ -460,6 +492,65 @@
     }
   }
 
+  function drawSurfaceFeatures(context, state, camera, project) {
+    const first = camera.z + near;
+    const last = camera.z + viewDistance;
+
+    function band(color, x, span, start, end) {
+      const limit = Math.min(end, last);
+      for (let z = Math.max(start, first); z < limit;) {
+        const next = Math.min(limit, z + 8);
+        roadStrip(context, color, project(z), project(next), x, span / 2);
+        z = next;
+      }
+    }
+
+    for (const { x, z, width: span, length: depth, collected } of state.boostPads) {
+      if (collected) continue;
+      const start = z - depth / 2;
+      const end = z + depth / 2;
+      if (end < first || start > last) continue;
+      band("#b4f1cb", x, span, start, end);
+      band("#16545a", x, span - 0.3, start + 0.55, end - 0.55);
+      band("#289087", x, span - 0.68, start + 0.85, end - 0.85);
+      for (const center of [z - 4.7, z, z + 4.7]) {
+        if (center - 1.55 < first || center + 2.45 > last) continue;
+        const tail = project(center - 1.55);
+        const shoulders = project(center + 0.35);
+        const tip = project(center + 2.45);
+        const notch = project(center + 0.45);
+        const half = span * 0.32;
+        polygon(context, "#e4f8d7",
+          tail.x + (x - half) * tail.scale, tail.y,
+          shoulders.x + (x - half) * shoulders.scale, shoulders.y,
+          tip.x + x * tip.scale, tip.y,
+          shoulders.x + (x + half) * shoulders.scale, shoulders.y,
+          tail.x + (x + half) * tail.scale, tail.y,
+          notch.x + x * notch.scale, notch.y);
+      }
+    }
+
+    for (const { type, x, z, width: span, length: depth } of state.hazards) {
+      const start = z - depth / 2;
+      const end = z + depth / 2;
+      if (end < first || start > last) continue;
+      const slag = type === "slag";
+      band(slag ? "#b36e53" : "#b19769", x, span, start, end);
+      band(slag ? "#593c39" : "#514e4d", x, span - 0.25, start + 0.35, end - 0.35);
+      for (let offset = 1, index = 0; offset < depth - 2; offset += 2.9, index++) {
+        const stripe = start + offset;
+        const drift = ((index * 17) % 9 - 4) * 0.29;
+        const tint = index % 2 ? (slag ? "#a56b53" : "#75685a") : (slag ? "#815047" : "#3b3d42");
+        band(tint, slag ? x + drift : x, slag ? 0.5 + index % 3 * 0.25 : span - 0.5, stripe, stripe + (slag ? 1.9 : 0.78));
+      }
+      for (const side of [-1, 1]) {
+        for (let stripe = start + 0.45; stripe < end - 1; stripe += 5.4) {
+          band("#efbc7c", x + side * (span / 2 - 0.13), 0.23, stripe, stripe + 2.2);
+        }
+      }
+    }
+  }
+
   function drawWires(context, camera, project) {
     const first = camera.z + near;
     const last = camera.z + viewDistance;
@@ -521,13 +612,15 @@
     state.trucks.forEach((truck, index) => {
       if (onScreen(truck)) objects.push({ ...truck, art: truckSprites[index], meters: vehicles.truck.width * vehicleArtScale });
     });
+    for (const car of state.traffic) {
+      if (onScreen(car)) objects.push({ ...car, art: trafficSprites[car.style], meters: vehicles.traffic.width * vehicleArtScale });
+    }
     if (onScreen(state.target)) {
       const damage = encounter.health - state.boss.hp;
       objects.push({ ...state.target, art: targetCars[damage], meters: vehicles.target.width * vehicleArtScale, target: true });
     }
-    const boost = state.boost;
-    if (boost && !boost.collected && onScreen(boost)) {
-      objects.push({ ...boost, art: boostIcon, meters: 1.65 });
+    for (const pad of state.boostPads) {
+      if (!pad.collected && onScreen(pad)) objects.push({ ...pad, art: boostIcon, meters: 2.25 });
     }
 
     objects.sort((a, b) => b.z - a.z);
@@ -549,9 +642,10 @@
     }
   }
 
-  function drawPlayer(context, state, x, y) {
+  function drawPlayer(context, state, x, y, throttle) {
     const { player } = state;
-    if (player.offRoad && player.speed > 5) {
+    const rough = player.offRoad || player.roughTimer > 0;
+    if (rough && player.speed > 5) {
       const side = Math.sign(player.x);
       for (let i = 0; i < 9; i++) {
         const phase = (state.elapsed * 2.8 + i / 9) % 1;
@@ -567,14 +661,17 @@
         }
       }
     }
-    context.drawImage(coupe, Math.round(x - coupe.width / 2), Math.round(y - 23));
+    const phase = state.elapsed * (99 + player.speed * 0.57);
+    const vibration = rough || state.boostTime > 0 ? 1.8 : Math.max(throttle, Math.min(0.7, player.speed / 65));
+    const bob = Math.round(Math.sin(phase) * vibration);
+    context.drawImage(coupe, Math.round(x - coupe.width / 2), Math.round(y - 23) + bob);
   }
 
   function create(canvas) {
     const context = canvas.getContext("2d", { alpha: false });
     context.imageSmoothingEnabled = false;
 
-    function draw(state) {
+    function draw(state, throttle = 0) {
       const { player } = state;
       const roadAtPlayer = sampleRoad(player.z);
       const contact = player.hitTimer > 0 ? Math.sin(state.elapsed * 70) * Math.min(0.13, player.hitTimer * 0.3) : 0;
@@ -592,12 +689,13 @@
 
       sky(context, camera.heading, player.x, state.elapsed);
       drawRoad(context, camera, project);
+      drawSurfaceFeatures(context, state, camera, project);
       drawDeadlineStripe(context, camera, project);
       drawWires(context, camera, project);
       drawWorld(context, state, camera, project);
       const point = project(player.z);
       const x = point.x + player.x * point.scale;
-      drawPlayer(context, state, x, point.y);
+      drawPlayer(context, state, x, point.y, throttle);
     }
 
     return { draw };
