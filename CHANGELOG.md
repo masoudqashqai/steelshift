@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.5.3
+
+- Eased traffic into its alongside scale and carried it along the projected lane during overtakes.
+- Smoothed the transition from the rear-bumper projection to the exit and softened the last visible pixels at the screen edge.
+
 ## V1.5.2
 
 - Anchored traffic to its lane and let each vehicle slide out at a fixed size after an overtake.

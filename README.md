@@ -1,4 +1,4 @@
-# Steelshift V1.5.2
+# Steelshift V1.5.3
 
 Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the factory gate, slab and coil yard, process towers, and maintenance workshop. The road continues beyond the bypass exit during the boss encounter. A chase takes about a minute.
 

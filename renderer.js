@@ -864,31 +864,41 @@
   function trafficBounds(vehicle, dimensions, { art, bumperRow, size }, playerZ, project) {
     const gap = vehicle.z - playerZ;
     const center = project(Math.max(playerZ, vehicle.z));
-    const widthMeters = dimensions.width * size;
-    const span = center.scale * widthMeters * trafficArtScale;
+    const travel = Math.max(0, -gap);
+    const approach = Math.max(0, gap);
+    const blend = Math.min(1, approach / 10);
+    // Ease toward the alongside scale while keeping each sprite's aspect ratio.
+    const scale = focalLength / (followDistance + approach * blend * (2 - blend));
+    const widthMeters = dimensions.width * size * trafficArtScale;
+    const span = scale * widthMeters;
     const tall = span * art.height / art.width;
     const w = Math.round(span);
     const h = Math.round(tall);
-    const left = Math.round(center.x + vehicle.x * center.scale - w / 2);
+    const laneX = center.x + vehicle.x * center.scale;
+    // Continue the projected lane's tangent beyond the player's depth.
+    const drawX = laneX + (laneX - width / 2) * travel / followDistance;
     const playerHalfLength = vehicles.player.length / 2;
     const rearContactGap = playerHalfLength + dimensions.length / 2;
-    const bumperOffset = Math.round(h * bumperRow / art.height);
-    const alongsideHeight = widthMeters * trafficArtScale * focalLength / followDistance * art.height / art.width;
+    const alongsideHeight = widthMeters * focalLength / followDistance * art.height / art.width;
     const alongsideTop = height - Math.max(0, Math.min(16, 68 - alongsideHeight)) - Math.round(alongsideHeight);
-    let top;
+    const alongsideY = alongsideTop + Math.round(alongsideHeight * bumperRow / art.height) + 8;
+    let bumperY;
     if (gap >= rearContactGap) {
-      top = project(playerZ + gap - dimensions.length / 2).y - bumperOffset;
-    } else if (gap >= 0) {
-      const contactY = project(playerZ + playerHalfLength).y;
-      const alongsideBumper = alongsideTop + Math.round(alongsideHeight * bumperRow / art.height);
-      top = alongsideBumper + (contactY - alongsideBumper) * gap / rearContactGap - bumperOffset;
+      bumperY = project(vehicle.z - dimensions.length / 2).y;
     } else {
-      // Recede down the same lane at fixed size after the two centers pass.
-      top = alongsideTop + (height - alongsideTop) * (-gap / 6);
+      const contactY = project(playerZ + playerHalfLength).y;
+      const contactSlope = (contactY - horizon) / (followDistance + playerHalfLength);
+      const exitSlope = (alongsideY - contactY) / rearContactGap;
+      const progress = 1 - approach / rearContactGap;
+      // Join the rear-bumper projection to the exit without changing speed at either end.
+      bumperY = contactY + exitSlope * (rearContactGap - gap)
+        + (contactSlope - exitSlope) * rearContactGap * progress * (1 - progress) ** 2;
     }
+    const left = Math.round(drawX - w / 2);
+    const top = Math.round(bumperY) - Math.round(h * bumperRow / art.height);
     return {
       left,
-      top: Math.round(top),
+      top,
       w,
       h
     };
@@ -1013,7 +1023,14 @@
       const { left, top, w, h } = bounds ?? (art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, target));
       if (w < 1 || h < 1 || left + w < 0 || left > width) continue;
       if (smooth) context.imageSmoothingEnabled = true;
+      if (bounds) {
+        const visibleWidth = Math.min(width, left + w) - Math.max(0, left);
+        const visibleHeight = Math.min(height, top + h) - Math.max(0, top);
+        // Soften the final few pixels at the screen edge.
+        context.globalAlpha = Math.min(1, visibleWidth * visibleHeight / (w * h * 0.18));
+      }
       context.drawImage(art, left, top, w, h);
+      if (bounds) context.globalAlpha = 1;
       if (smooth) context.imageSmoothingEnabled = false;
       if (target) {
         const centerX = left + Math.round(w / 2);
