@@ -57,30 +57,32 @@
     return canvas;
   }
 
-  const coupe = makeArt(64, 34, (box, poly) => {
-    poly("#2b2828", 1, 29, 9, 25, 55, 25, 63, 29, 62, 33, 2, 33);
-    box("#221f24", 5, 23, 9, 11);
-    box("#221f24", 50, 23, 9, 11);
-    poly("#2b3340", 2, 15, 11, 12, 17, 3, 21, 1, 43, 1, 47, 3, 53, 12, 62, 15, 62, 27, 57, 31, 7, 31, 2, 27);
-    poly("#929c9d", 4, 16, 13, 12, 19, 3, 45, 3, 51, 12, 60, 16, 60, 27, 56, 29, 8, 29, 4, 27);
-    poly("#d0d2c8", 16, 6, 19, 3, 45, 3, 48, 6);
-    poly("#263c4b", 19, 6, 45, 6, 49, 13, 15, 13);
-    poly("#405667", 19, 7, 45, 7, 47, 10, 17, 10);
-    box("#6b7b81", 20, 7, 18, 1);
-    poly("#b9bfba", 14, 13, 50, 13, 57, 16, 7, 16);
-    box("#1d5357", 4, 16, 56, 4);
-    box("#2b7774", 6, 16, 52, 1);
-    box("#202a34", 6, 20, 52, 7);
-    box("#434d56", 7, 27, 50, 3);
-    box("#747d7d", 7, 27, 50, 1);
-    box("#c9c4a4", 28, 22, 8, 4);
-    box("#777264", 30, 23, 4, 1);
+  const coupeBumperWidth = 30;
+  const coupe = makeArt(64, 38, (box, poly) => {
+    poly("#2b2828", 1, 33, 9, 29, 55, 29, 63, 33, 62, 37, 2, 37);
+    box("#221f24", 5, 27, 9, 11);
+    box("#221f24", 50, 27, 9, 11);
+    poly("#27343b", 17, 0, 47, 0, 52, 5, 55, 16, 62, 19, 62, 31, 57, 35, 7, 35, 2, 31, 2, 19, 9, 16, 12, 5);
+    poly("#53686e", 18, 2, 46, 2, 50, 6, 52, 16, 60, 20, 60, 30, 55, 33, 9, 33, 4, 30, 4, 20, 12, 16, 14, 6);
+    poly("#73858a", 16, 8, 20, 5, 44, 5, 48, 8, 51, 16, 56, 19, 8, 19, 13, 16);
+    box("#9ea9a6", 20, 6, 24, 1);
+    poly("#243943", 18, 9, 46, 9, 50, 17, 14, 17);
+    poly("#405967", 19, 10, 45, 10, 47, 14, 17, 14);
+    box("#697f85", 20, 10, 18, 1);
+    poly("#9aa9a6", 14, 17, 50, 17, 57, 20, 7, 20);
+    box("#1d5357", 4, 20, 56, 4);
+    box("#2b7774", 6, 20, 52, 1);
+    box("#202a34", 6, 24, 52, 7);
+    box("#434d56", 7, 31, 50, 3);
+    box("#747d7d", 7, 31, 50, 1);
+    box("#c9c4a4", 28, 26, 8, 4);
+    box("#777264", 30, 27, 4, 1);
     for (const x of [8, 12, 16, 46, 50, 54]) {
-      box("#ab3539", x, 20, 2, 6);
-      box("#ed6650", x, 21, 2, 3);
+      box("#ab3539", x, 24, 2, 6);
+      box("#ed6650", x, 25, 2, 3);
     }
-    box("#252732", 47, 30, 7, 2);
-    box("#878a84", 49, 30, 4, 1);
+    box("#252732", 47, 34, 7, 2);
+    box("#878a84", 49, 34, 4, 1);
   });
 
   const targetCars = Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(42, 23, (box, poly) => {
@@ -215,28 +217,35 @@
   });
 
   const slabStack = makeArt(70, 32, (box, poly) => {
-    poly("#8a705a", 0, 29, 13, 23, 62, 23, 70, 28, 63, 31, 0, 31);
-    for (const x of [10, 48]) box("#66513f", x, 26, 11, 4);
-    for (const y of [22, 16, 10, 4]) {
-      poly("#747c80", 3, y, 14, y - 4, 67, y - 4, 56, y);
-      poly("#353c42", 56, y, 67, y - 4, 67, y + 1, 56, y + 5);
-      box("#262d32", 3, y, 53, 6);
-      box("#4e565b", 3, y + 1, 53, 4);
-      box("#a7adac", 3, y, 53, 1);
-      box("#7e6d53", 12, y + 5, 6, 1);
-      box("#7e6d53", 44, y + 5, 6, 1);
+    poly("#876d55", 0, 27, 24, 21, 65, 24, 70, 29, 65, 31, 0, 31);
+    for (const y of [22, 13, 4]) {
+      for (const x of [11, 46]) {
+        box("#413830", x, y + 6, 11, 3);
+        box("#977d58", x, y + 6, 10, 1);
+      }
+      poly("#7f8887", 4, y, 17, y - 4, 67, y - 4, 54, y);
+      poly("#353d44", 54, y, 67, y - 4, 67, y + 2, 54, y + 6);
+      box("#58646c", 4, y, 50, 6);
+      box("#b9bdb2", 4, y, 50, 1);
+      box("#30363c", 4, y + 5, 50, 1);
+      box("#6f7878", 8, y + 2, 16, 1);
+      box("#a1a39a", 39, y + 2, 5, 1);
     }
   });
 
-  const coil = makeArt(40, 31, (box, poly) => {
-    poly("#876e57", 0, 27, 11, 23, 39, 23, 39, 29, 5, 31);
-    box("#594b3d", 3, 26, 34, 3);
-    poly("#505a60", 5, 9, 19, 3, 31, 3, 38, 9, 39, 19, 33, 25, 19, 28, 8, 24);
-    poly("#858f91", 3, 10, 8, 5, 18, 5, 24, 9, 27, 15, 25, 22, 20, 27, 10, 28, 5, 24, 2, 18);
-    poly("#454f56", 5, 11, 9, 7, 18, 7, 23, 11, 25, 16, 22, 23, 18, 25, 10, 25, 6, 21, 4, 16);
-    poly("#20282d", 9, 12, 12, 10, 17, 10, 21, 14, 21, 19, 17, 22, 12, 22, 8, 18);
-    poly("#667276", 8, 17, 12, 20, 16, 20, 20, 16, 21, 19, 17, 22, 12, 22, 8, 18);
-    poly("#a8aeaa", 8, 6, 19, 5, 32, 3, 28, 5, 19, 7, 8, 8);
+  const coil = makeArt(46, 36, (box, poly) => {
+    poly("#8d745b", 0, 31, 12, 26, 43, 26, 46, 30, 40, 35, 3, 35);
+    poly("#5f4939", 1, 32, 5, 26, 30, 26, 37, 32);
+    poly("#4c585f", 4, 10, 15, 6, 28, 2, 37, 4, 43, 11, 45, 20, 40, 27, 21, 32, 8, 27);
+    poly("#7e898b", 11, 8, 28, 2, 36, 4, 37, 6, 22, 11);
+    poly("#65737a", 23, 17, 43, 11, 44, 13, 24, 20);
+    poly("#39454d", 21, 25, 44, 18, 44, 22, 21, 29);
+    poly("#667273", 3, 11, 9, 6, 18, 6, 26, 10, 29, 16, 29, 23, 24, 29, 18, 32, 9, 31, 3, 26, 1, 20);
+    poly("#abb2ad", 4, 11, 9, 7, 18, 7, 25, 11, 27, 16, 24, 14, 18, 9, 10, 9, 5, 13, 3, 21, 2, 19);
+    poly("#8d9796", 6, 13, 10, 10, 18, 10, 23, 14, 26, 20, 23, 26, 18, 29, 10, 29, 5, 24, 4, 19);
+    poly("#28323b", 8, 15, 11, 13, 17, 13, 21, 16, 23, 21, 20, 25, 17, 26, 11, 26, 7, 22, 6, 19);
+    poly("#647178", 7, 21, 12, 23, 17, 23, 21, 19, 23, 21, 20, 25, 17, 26, 11, 26);
+    poly("#adaaa0", 22, 9, 41, 5, 43, 8, 26, 12);
   });
 
   const shed = makeArt(94, 40, (box, poly) => {
@@ -298,56 +307,191 @@
     }
   });
 
-  const letters = {
-    A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], D: [6, 5, 5, 5, 6],
-    E: [7, 4, 6, 4, 7], G: [7, 4, 5, 5, 7], H: [5, 5, 7, 5, 5],
-    I: [7, 2, 2, 2, 7], L: [4, 4, 4, 4, 7], O: [7, 5, 5, 5, 7],
-    P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], S: [7, 4, 7, 1, 7],
-    T: [7, 2, 2, 2, 2], U: [5, 5, 5, 5, 7], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2],
-  };
-
-  function pixelText(box, label, x, y, color) {
-    for (const letter of label) {
-      const rows = letters[letter] || [];
-      for (let row = 0; row < rows.length; row++) {
-        for (let column = 0; column < 3; column++) {
-          if (rows[row] & (4 >> column)) box(color, x + column, y + row, 1, 1);
-        }
-      }
-      x += 4;
-    }
-  }
-
-  function makeSign(label, color) {
-    const signWidth = label.length * 4 + 5;
-    return makeArt(signWidth, 20, (box) => {
-      box("#746853", 5, 8, 2, 12);
-      box("#746853", signWidth - 7, 8, 2, 12);
-      box("#4d4d44", 0, 0, signWidth, 12);
-      box(color, 1, 1, signWidth - 2, 10);
-      box("#bfba93", 2, 2, signWidth - 4, 1);
-      pixelText(box, label, 3, 5, "#f2dfad");
-    });
-  }
-
-  function makePersianSign(label, signWidth) {
-    const art = makeArt(signWidth, 57, (box) => {
-      for (const x of [12, signWidth - 16]) {
-        box("#544f46", x, 29, 4, 28);
-        box("#9d947f", x, 29, 1, 28);
-      }
-      box("#333e3e", 0, 0, signWidth, 37);
-      box("#b0aa83", 2, 2, signWidth - 4, 33);
-      box("#294b49", 4, 4, signWidth - 8, 29);
-    });
+  function labelScene(art, label, x, y, span, size) {
     const context = art.getContext("2d");
+    const height = size + 8;
+    rectangle(context, "#263e40", x, y, span, height);
+    rectangle(context, "#b2bfa4", x + 1, y + 1, span - 2, height - 2);
+    rectangle(context, "#2c504c", x + 3, y + 3, span - 6, height - 6);
     context.direction = "rtl";
     context.textAlign = "center";
-    context.textBaseline = "alphabetic";
-    context.font = "bold 22px Tahoma, Arial, sans-serif";
+    context.textBaseline = "middle";
+    context.font = `bold ${size}px Tahoma, Arial, sans-serif`;
     context.fillStyle = "#fff1c8";
-    context.fillText(label, signWidth / 2, 25, signWidth - 12);
+    context.fillText(label, x + span / 2, y + height / 2, span - 12);
     return art;
+  }
+
+  const entrance = labelScene(makeArt(174, 87, (box, poly) => {
+    poly("#ac8e68", 0, 81, 31, 64, 158, 66, 174, 77, 165, 86, 0, 86);
+    poly("#806752", 12, 77, 43, 69, 173, 75, 171, 82, 26, 85);
+    poly("#7a766b", 32, 77, 59, 57, 123, 57, 107, 81);
+    poly("#a49983", 41, 77, 63, 59, 112, 59, 96, 79);
+    for (const [left, right] of [[0, 21], [112, 173]]) {
+      box("#5e645e", left, 42, right - left, 2);
+      box("#6f7369", left, 61, right - left, 2);
+      for (let x = left; x < right; x += 5) box("#6a6e63", x, 39, 2, 34);
+    }
+    for (const x of [13, 105]) {
+      box("#776e5c", x, 28, 12, 51);
+      box("#c7b18b", x, 28, 8, 50);
+      for (let y = 33; y < 78; y += 6) box("#ae9878", x, y, 8, 1);
+      box("#566260", x - 2, 27, 16, 3);
+    }
+    box("#454f52", 11, 24, 108, 6);
+    box("#92a29a", 11, 24, 108, 1);
+    box("#3d514e", 17, 16, 95, 10);
+    poly("#756d61", 124, 54, 140, 45, 165, 45, 173, 50, 173, 73, 163, 81, 124, 81);
+    box("#c0ab85", 124, 53, 38, 27);
+    box("#394d54", 128, 57, 29, 12);
+    box("#6a8b8b", 129, 58, 26, 3);
+    box("#c1ab84", 141, 57, 2, 12);
+    box("#64726a", 149, 70, 8, 10);
+    poly("#555f5d", 121, 51, 135, 44, 170, 44, 174, 48, 162, 54, 121, 54);
+    box("#9eab9d", 122, 50, 40, 2);
+    box("#6f6251", 98, 68, 6, 12);
+    box("#e7d3a2", 53, 67, 50, 3);
+    for (let x = 56; x < 97; x += 9) box("#a34d3d", x, 67, 4, 3);
+  }), "فولاد خوزستان", 6, 0, 120, 21);
+
+  const slabYard = labelScene(makeArt(192, 106, (box, poly) => {
+    poly("#a1815d", 0, 101, 29, 81, 174, 78, 192, 97, 185, 105, 0, 105);
+    poly("#7a6556", 13, 99, 52, 89, 176, 88, 187, 100, 54, 105);
+    for (const x of [12, 169]) {
+      box("#5e5547", x, 21, 12, 78);
+      box("#8f713f", x, 21, 8, 75);
+      box("#ac8b4e", x, 23, 3, 69);
+      box("#4f4e46", x - 4, 95, 21, 5);
+    }
+    box("#4d514d", 5, 12, 178, 15);
+    box("#b69a62", 5, 12, 178, 3);
+    box("#a0814a", 5, 24, 178, 2);
+    for (let x = 8; x < 171; x += 15) {
+      poly("#987b4e", x, 15, x + 4, 15, x + 15, 24, x + 11, 24);
+    }
+    box("#5d6460", 109, 6, 21, 10);
+    box("#adb8a8", 109, 6, 21, 2);
+    box("#b89955", 113, 24, 14, 8);
+    box("#4d524d", 117, 32, 6, 5);
+    box("#3f4849", 119, 36, 2, 10);
+    poly("#515751", 120, 44, 95, 59, 98, 59, 121, 46, 143, 59, 146, 59);
+    poly("#858f8b", 89, 60, 103, 55, 152, 55, 140, 60);
+    poly("#354149", 140, 60, 152, 55, 152, 61, 140, 66);
+    box("#56626b", 89, 60, 51, 6);
+    box("#bac0b5", 89, 60, 51, 1);
+    box("#8a7153", 40, 97, 99, 1);
+  }), "استیل خوزستان", 15, 25, 96, 15);
+  slabYard.getContext("2d").drawImage(slabStack, 29, 64, 70, 32);
+  slabYard.getContext("2d").drawImage(coil, 101, 69, 48, 37);
+  slabYard.getContext("2d").drawImage(coil, 143, 75, 38, 30);
+
+  const zamzamWorks = labelScene(makeArt(179, 118, (box, poly) => {
+    poly("#a28463", 0, 112, 30, 94, 153, 94, 179, 106, 170, 117, 0, 117);
+    poly("#846c56", 11, 112, 46, 101, 174, 105, 174, 113, 54, 116);
+    for (const x of [8, 40, 72, 104, 162]) {
+      box("#5f625e", x, 63, 4, 46);
+      box("#a49d83", x, 63, 1, 45);
+      poly("#74756b", x, 74, x + 3, 74, x + 23, 102, x + 19, 102);
+    }
+    for (const [y, color] of [[58, "#818f8a"], [67, "#a89a7b"], [77, "#667a7b"]]) {
+      box("#444f4e", 8, y, 151, 7);
+      box(color, 8, y, 151, 4);
+      for (let x = 21; x < 157; x += 22) box("#515b56", x, y, 2, 7);
+    }
+    box("#495755", 40, 50, 3, 10);
+    box("#495755", 72, 50, 3, 10);
+    box("#504e48", 116, 35, 18, 68);
+    box("#798982", 117, 35, 11, 68);
+    box("#b2b4a1", 118, 36, 2, 65);
+    poly("#546462", 113, 11, 119, 6, 146, 6, 157, 13, 157, 58, 143, 67, 116, 60);
+    poly("#97a197", 113, 13, 122, 7, 150, 7, 157, 13, 145, 17, 121, 17);
+    box("#7e8980", 116, 18, 26, 38);
+    box("#b1b5a2", 118, 19, 5, 36);
+    box("#586365", 144, 18, 12, 36);
+    box("#4f5956", 112, 23, 47, 4);
+    box("#424b4c", 135, 2, 21, 7);
+    box("#98a198", 135, 2, 20, 2);
+    poly("#4e605f", 157, 36, 174, 44, 178, 58, 178, 88, 166, 88, 166, 62, 163, 53, 157, 50);
+    poly("#92a098", 157, 36, 173, 44, 177, 57, 173, 60, 167, 49, 157, 44);
+    poly("#626f6f", 116, 43, 100, 52, 91, 73, 84, 74, 84, 65, 98, 45, 115, 36);
+    box("#9f8c64", 122, 102, 27, 3);
+    for (let y = 61; y < 109; y += 5) box("#a49b7d", 142, y, 8, 1);
+    box("#555b57", 142, 59, 1, 49);
+    box("#555b57", 149, 59, 1, 49);
+  }), "زمزم ۳", 20, 26, 74, 22);
+
+  const maintenanceShop = labelScene(makeArt(228, 108, (box, poly) => {
+    poly("#a18364", 0, 101, 48, 83, 208, 83, 228, 100, 223, 107, 0, 107);
+    poly("#806b57", 10, 102, 58, 92, 207, 87, 227, 102, 191, 107, 23, 107);
+    poly("#cbc0a4", 12, 34, 41, 18, 194, 18, 218, 27, 218, 88, 199, 98, 12, 98);
+    poly("#897e6b", 198, 29, 218, 27, 218, 88, 198, 98);
+    poly("#687473", 5, 32, 39, 16, 192, 16, 223, 26, 199, 38, 5, 38);
+    poly("#a1a99c", 6, 31, 40, 16, 193, 16, 222, 26, 197, 33, 6, 33);
+    box("#626761", 12, 65, 186, 4);
+    for (const x of [23, 83, 143]) {
+      box("#585d59", x, 65, 43, 33);
+      box("#82908d", x + 3, 68, 37, 27);
+      for (let y = 71; y < 96; y += 4) {
+        box("#5d706f", x + 3, y, 37, 1);
+        box("#a4aca0", x + 3, y + 1, 37, 1);
+      }
+      box("#414e50", x + 17, 91, 9, 2);
+      box("#b7955f", x - 3, 83, 2, 15);
+      box("#b7955f", x + 44, 83, 2, 15);
+    }
+    box("#8b8c81", 59, 97, 101, 3);
+    box("#485452", 3, 96, 16, 7);
+    box("#a1704d", 4, 90, 14, 8);
+    box("#d8ad77", 4, 90, 14, 2);
+    box("#674939", 4, 94, 14, 1);
+    box("#525c59", 175, 95, 41, 5);
+    box("#997443", 183, 85, 23, 10);
+    box("#ccac71", 183, 85, 23, 2);
+    box("#695e4a", 202, 76, 11, 13);
+    box("#7c9b95", 204, 78, 7, 5);
+    box("#514b3d", 211, 72, 3, 26);
+    box("#3c423d", 215, 98, 12, 2);
+  }), "نگهداری و تعمیرات فولادسازی", 11, 36, 186, 19);
+
+  const meltShop = labelScene(makeArt(167, 91, (box, poly) => {
+    poly("#aa8c68", 0, 86, 36, 76, 161, 75, 167, 85, 160, 90, 0, 90);
+    poly("#8b7059", 14, 86, 47, 81, 165, 83, 163, 89, 42, 91);
+    for (const [x, y] of [[120, 3], [137, 11], [151, 7]]) {
+      box("#7a7467", x, y, 8, 64 - y);
+      box("#b3a68e", x + 1, y + 3, 3, 60 - y);
+      box("#5e6158", x - 2, y, 12, 4);
+      box("#927461", x, y + 10, 8, 4);
+    }
+    box("#9c806d", 5, 38, 105, 47);
+    poly("#806e61", 109, 38, 157, 45, 157, 74, 110, 85);
+    poly("#66716c", 0, 38, 14, 21, 103, 21, 123, 32, 158, 42, 157, 47, 111, 40, 0, 41);
+    poly("#a4a493", 3, 37, 15, 21, 100, 21, 117, 31, 104, 37);
+    for (const x of [15, 37, 59, 81]) {
+      box("#485654", x, 67, 14, 11);
+      box("#80948a", x + 1, 68, 12, 2);
+    }
+    box("#a89171", 3, 82, 104, 4);
+    box("#6f7a73", 109, 55, 48, 4);
+    box("#575a52", 113, 54, 3, 23);
+    box("#575a52", 146, 54, 3, 19);
+  }), "فولادسازی", 12, 38, 91, 22);
+
+  function makeHazardSign(type) {
+    return makeArt(38, 47, (box, poly) => {
+      box("#78654e", 17, 23, 4, 24);
+      box("#a89877", 17, 24, 1, 23);
+      poly("#573c34", 19, 0, 38, 32, 0, 32);
+      poly("#ae5740", 19, 2, 36, 31, 2, 31);
+      poly("#f4d18e", 19, 6, 31, 28, 7, 28);
+      if (type === "slag") {
+        poly("#624e40", 11, 26, 14, 21, 19, 22, 21, 26);
+        poly("#624e40", 20, 26, 23, 20, 27, 23, 28, 26);
+        poly("#624e40", 16, 16, 18, 13, 21, 16, 20, 19, 17, 19);
+      } else {
+        poly("#624e40", 10, 25, 14, 19, 17, 19, 19, 23, 22, 18, 25, 18, 29, 25,
+          26, 25, 23, 21, 21, 26, 17, 26, 15, 22, 13, 25);
+      }
+    });
   }
 
   const exitGantry = makeArt(114, 38, (box, poly) => {
@@ -365,7 +509,9 @@
     box("#283e43", 43, 0, 27, 13);
     box("#466e68", 44, 1, 25, 11);
     box("#a6b492", 45, 2, 23, 1);
-    pixelText(box, "EXIT", 49, 5, "#f4dfaa");
+    box("#e4d7a7", 59, 4, 6, 6);
+    box("#466e68", 59, 5, 4, 4);
+    poly("#e4d7a7", 48, 6, 53, 6, 53, 4, 58, 7, 53, 10, 53, 8, 48, 8);
   });
 
   const roadside = [];
@@ -374,23 +520,20 @@
     roadside.push({ art, x, z, meters, smooth });
   }
 
-  const bypassSign = makeSign("BYPASS", "#527570");
-  const hazardSigns = { slag: makeSign("SLAG", "#9c5036"), repair: makeSign("ROUGH", "#856033") };
-  place(bypassSign, 10, 62, 4.8);
-  place(makePersianSign("فولاد", 70), -10, 141, 6.8, true);
-  place(makePersianSign("استیل کربن راکتور", 171), 15.5, 488, 14, true);
-  place(makePersianSign("انبار تختال", 116), 12, 776, 10.8, true);
-  place(shed, 31, 159, 21);
-  place(tank, 39, 210, 8.8);
-  place(tank, 51, 230, 9.5);
-  place(shed, 39, 722, 22);
-  place(gantry, 33, 1000, 25);
-  place(gantry, 37, 1270, 33);
+  const hazardSigns = { slag: makeHazardSign("slag"), repair: makeHazardSign("repair") };
+  place(entrance, 22, 222, 29, true);
+  place(tank, 45, 277, 11);
+  place(tank, 54, 300, 10);
+  place(slabYard, 24, 810, 31, true);
+  place(slabStack, 18, 852, 10.8);
+  place(coil, 31, 881, 8.2);
+  place(gantry, 40, 1270, 28);
   place(shed, 49, 1358, 28);
-  place(tank, 31, 1517, 8.6);
-  place(tank, 43, 1532, 10);
+  place(zamzamWorks, -24, 1620, 32, true);
+  place(tank, -43, 1693, 10);
+  place(maintenanceShop, -24.5, 2020, 35, true);
   place(shed, -32, 2890, 30);
-  place(tank, -19, 3038, 7);
+  place(meltShop, 24, 3060, 30, true);
   place(exitGantry, 0, engagementDeadline, 18.2);
   place(shed, -33, 3436, 24);
   place(gantry, 40, 3635, 31);
@@ -405,12 +548,6 @@
     place(hazardSigns[type], side * 9.5, z - span / 2 - 88, 6.4);
     place(hazardSigns[type], side * 9.5, z - span / 2 - 32, 5.2);
   }
-  place(slabStack, 14, 809, 9.8);
-  place(slabStack, 24, 820, 11.4);
-  place(coil, 16, 835, 5.4);
-  place(slabStack, 19, 858, 10.8);
-  place(slabStack, 29, 874, 11.4);
-  place(coil, 33, 888, 6.3);
   place(slabStack, 17, 1320, 10.8);
   place(slabStack, 27, 1337, 11.4);
   for (let z = 37; z < length; z += 138) {
@@ -715,15 +852,15 @@
     const rough = player.offRoad || player.roughTimer > 0;
     const vibration = rough || state.boostTime > 0 ? 1 : Math.max(throttle * 0.55, Math.min(0.55, player.speed / 110));
     const bob = Math.round(Math.sin(state.elapsed * 34) * vibration);
-    const halfBumper = front.scale * vehicles.player.width / 2;
+    const bumperWidth = Math.round(front.scale * vehicles.player.width);
     const x = Math.round(front.x);
     const y = Math.round(front.y);
-    const bodyX = Math.round(centerX);
-    const roof = y + 4 + bob;
-    polygon(context, "#929c9d", x - halfBumper, y, x + halfBumper, y,
-      bodyX + 24, roof + 10, bodyX - 24, roof + 10);
-    rectangle(context, "#bec5c0", x - halfBumper, y, halfBumper * 2, 1);
-    context.drawImage(coupe, bodyX - coupe.width / 2, roof);
+    const bodyHeight = coupe.height + bob;
+    // Keep the first row at the front bumper as the rear follows the body projection and vibration.
+    context.save();
+    context.transform(bumperWidth / coupeBumperWidth, 0, (Math.round(centerX) - x) / bodyHeight, 1, x, y);
+    context.drawImage(coupe, -coupe.width / 2, 0, coupe.width, bodyHeight);
+    context.restore();
   }
 
   function create(canvas) {

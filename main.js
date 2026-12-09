@@ -28,6 +28,8 @@
   const healthPips = [...byId("health-bar").children];
   const encounterCue = byId("encounter-cue");
   const results = byId("results");
+  const resultIcon = byId("result-icon");
+  const resultRecord = byId("result-record");
   const resultHits = byId("result-hits");
   const resultTime = byId("result-time");
   const resultBest = byId("result-best");
@@ -35,8 +37,8 @@
   const panels = {
     ready: ["Pursuit ready", "Weave past traffic and close to 40 m. Land three clean hits from behind.", "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
-    won: ["Boss disabled", "", "Run again", "Space"],
-    lost: ["Target escaped", "The target reached the bypass exit.", "Retry chase", "Space"],
+    won: ["Mission complete", "The target has stopped.", "Run again", "Space"],
+    lost: ["Mission failed", "The target reached the exit before engagement.", "Retry chase", "Space"],
   };
 
   const step = 1 / 120;
@@ -124,29 +126,38 @@
     shownMode = state.mode;
     const panel = panels[shownMode];
     const isPaused = shownMode === "paused";
-    const isResult = shownMode === "won" || shownMode === "lost";
+    const isWin = shownMode === "won";
+    const isLoss = shownMode === "lost";
+    const isResult = isWin || isLoss;
+    const isRecord = isWin && (bestTime === null || state.elapsed < bestTime);
     overlay.hidden = !panel;
     results.hidden = !isResult;
-    screen.classList.toggle("is-won", shownMode === "won");
+    resultBest.parentElement.hidden = !isWin;
+    screen.classList.toggle("is-won", isWin);
+    screen.classList.toggle("is-lost", isLoss);
+    resultIcon.hidden = !isResult;
+    resultRecord.hidden = !isRecord;
+    resultRecord.textContent = isRecord ? "New best" : "";
     pauseButton.disabled = shownMode !== "running" && !isPaused;
     pauseLabel.textContent = isPaused ? "Resume" : "Pause";
     if (!panel) return;
     const [title, copy, label, key] = panel;
     panelTitle.textContent = title;
-    panelCopy.textContent = state.failure === "timeout" ? "The boss outlasted the encounter." : copy;
+    panelCopy.textContent = state.failure === "timeout" ? "Time ran out during the fight." : copy;
     panelCopy.hidden = !panelCopy.textContent;
     actionLabel.textContent = label;
     actionKey.textContent = key;
     action.setAttribute("aria-keyshortcuts", isPaused ? "Escape" : "Space");
 
     if (isResult) {
-      if (shownMode === "won" && (bestTime === null || state.elapsed < bestTime)) {
+      if (isRecord) {
         bestTime = state.elapsed;
         writePreference(bestKey, String(bestTime));
       }
       resultHits.textContent = `${config.encounter.health - state.boss.hp} / ${config.encounter.health}`;
       resultTime.textContent = `${state.elapsed.toFixed(2)} s`;
       resultBest.textContent = bestTime === null ? "—" : `${bestTime.toFixed(2)} s`;
+      action.focus({ preventScroll: true });
     }
   }
 
@@ -161,13 +172,13 @@
   function updateHud() {
     const { boss, player, target } = state;
     const isBoss = state.phase === "boss";
+    const isResult = state.mode === "won" || state.mode === "lost";
     const targetGap = target.z - player.z;
     const boostActive = state.boostTime > 0;
     if (shownPhase !== state.phase) {
       shownPhase = state.phase;
       hud.classList.toggle("is-boss", isBoss);
       hudHealth.hidden = !isBoss;
-      deadlineLabel.textContent = isBoss ? "Escape in" : "To deadline";
     }
     if (shownBoost !== boostActive) {
       shownBoost = boostActive;
@@ -176,10 +187,16 @@
     }
     speed.textContent = Math.round(player.speed * kmhPerMeterPerSecond);
     displayDistance(targetGap, gap, gapUnit);
-    if (isBoss) {
+    if (isResult) {
+      deadlineLabel.textContent = "Chase ended";
+      deadline.textContent = "—";
+      deadlineUnit.textContent = "";
+    } else if (isBoss) {
+      deadlineLabel.textContent = "Escape in";
       deadline.textContent = (Math.ceil(boss.timeLeft * 10) / 10).toFixed(1);
       deadlineUnit.textContent = "s";
     } else {
+      deadlineLabel.textContent = "To deadline";
       displayDistance(Math.max(0, config.engagementDeadline - target.z), deadline, deadlineUnit);
     }
     if (!isBoss) {

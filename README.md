@@ -1,6 +1,6 @@
-# Steelshift V1.3
+# Steelshift V1.4
 
-Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the slab yard and through the tight corner before the bypass exit. The road continues beyond the exit during the boss encounter. A chase takes about a minute.
+Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the factory gate, slab and coil yard, process towers, and maintenance workshop. The road continues beyond the bypass exit during the boss encounter. A chase takes about a minute.
 
 ## Play offline
 
@@ -29,9 +29,9 @@ To publish, push the project files to the repository root. In **Settings → Pag
 
 **Approach.** Overtake the two slab trucks and four lighter vehicles. Get within 40 meters behind the target before it reaches the 3.3 km bypass exit. The HUD shows speed in km/h, including during Boost, and switches distance readouts from meters to kilometers at 1 km.
 
-Look for four teal Boost pads with pale chevrons. Three are on the approach and one is on the left before the bypass exit, within reach during the boss encounter. Drive over the marked surface for a burst of speed. Roadside signs warn of loose slag in the left lane and rough repairs in the right lane. Use the clear lane to carry your speed through.
+Look for four teal Boost pads with pale chevrons. Three are on the approach and one is on the left before the bypass exit, within reach during the boss encounter. Drive over the marked surface for a burst of speed. Icon boards mark loose slag in the left lane, rough repairs in the right lane, and the bypass exit. Use the clear lane to carry your speed through.
 
-**Boss encounter.** You have 20 seconds to land three separate hits. The boss picks up speed when you try to pass in the other lane. Line up directly behind it to close the gap and land a hit. Let the cars separate, then accelerate into the next hit. Watch for the lane-change warning and use the HUD to track health and escape time. Results show hits, elapsed time, and your fastest saved win when browser storage is available.
+**Boss encounter.** You have 20 seconds to land three separate hits. The boss picks up speed when you try to pass in the other lane. Line up directly behind it to close the gap and land a hit. Let the cars separate, then accelerate into the next hit. Watch for the lane-change warning and use the HUD to track health and escape time. Mission Complete shows your run time and best win, with a record marker when you set a faster time. Mission Failed shows the reason for the loss and how many hits you landed.
 
 ## Audio
 

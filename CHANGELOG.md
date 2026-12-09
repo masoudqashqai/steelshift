@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.4
+
+- Redrew the S-91 GT as one shaded daylight sprite with an anchored front bumper.
+- Added a factory entrance and guard booth, a slab lift and coil yard, a process tower with ductwork, and a maintenance workshop.
+- Added five Persian industrial signs and replaced route and hazard wording with pictograms.
+- Added distinct victory and failure panels with run records and specific failure reasons.
+
 ## V1.3
 
 - Stabilized the camera during impacts and softened the S-91 GT's body vibration.

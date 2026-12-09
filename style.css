@@ -201,7 +201,6 @@ canvas:focus { outline: none; }
 }
 
 .overlay[hidden] { display: none; }
-.screen.is-won .overlay { align-items: start; padding-top: 13cqw; }
 
 .panel {
   width: min(76%, 430px);
@@ -221,6 +220,14 @@ canvas:focus { outline: none; }
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
+
+.panel-heading, .panel-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.65cqw, 12px);
+}
+
+.panel-actions { justify-content: space-between; }
 
 .panel p {
   margin: 0.65em 0 1.05em;
@@ -245,6 +252,107 @@ canvas:focus { outline: none; }
 .results dt { margin-bottom: 0.28em; color: #b6c8ba; text-transform: uppercase; }
 .results dd { margin: 0; color: #f5e8cb; font-weight: 700; white-space: nowrap; }
 
+.screen.is-won {
+  --result-accent: #abd7bf;
+  --result-border: #648677;
+  --result-surface: #202c29;
+  --result-inset: #15201e;
+  --result-ink: #1b3028;
+}
+
+.screen.is-lost {
+  --result-accent: #f1b58d;
+  --result-border: #9a6b55;
+  --result-surface: #362825;
+  --result-inset: #261b19;
+  --result-ink: #39251c;
+}
+
+.screen:is(.is-won, .is-lost) .overlay {
+  align-items: start;
+  padding: max(34px, 11cqw) 0 0;
+  background: linear-gradient(180deg, #121b185e, #121b1800 90%);
+}
+
+.screen:is(.is-won, .is-lost) .panel {
+  width: min(89%, 460px);
+  padding: clamp(8px, 2.4cqw, 21px);
+  border-color: var(--result-border);
+  border-left-color: var(--result-accent);
+  background: var(--result-surface);
+  box-shadow: 0.8cqw 0.8cqw #14181366;
+}
+
+.screen:is(.is-won, .is-lost) .panel h2 {
+  color: var(--result-accent);
+  font-size: clamp(16px, 5.3cqw, 41px);
+}
+
+.screen:is(.is-won, .is-lost) .panel p { margin: 0.55em 0 0.75em; }
+
+.screen:is(.is-won, .is-lost) .results {
+  margin-bottom: 0.65em;
+  border-color: var(--result-border);
+  background: var(--result-inset);
+}
+
+.screen:is(.is-won, .is-lost) .results dt { color: var(--result-accent); }
+.screen.is-lost .results { grid-template-columns: repeat(2, 1fr); }
+
+.result-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(22px, 7.5cqw, 50px);
+  aspect-ratio: 1;
+  border: 1px solid var(--result-border);
+  background: var(--result-inset);
+  color: var(--result-accent);
+  font-size: clamp(20px, 6cqw, 40px);
+}
+
+.result-icon[hidden], .result-record[hidden] { display: none; }
+
+.screen.is-won .result-icon::before {
+  content: "";
+  width: 0.55em;
+  height: 0.3em;
+  border: solid currentColor;
+  border-width: 0 0 0.11em 0.11em;
+  transform: translateY(-0.035em) rotate(-45deg);
+}
+
+.screen.is-lost .result-icon::before,
+.screen.is-lost .result-icon::after {
+  content: "";
+  grid-area: 1 / 1;
+}
+
+.screen.is-lost .result-icon::before {
+  width: 0.79em;
+  height: 0.66em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.screen.is-lost .result-icon::after {
+  width: max(1px, 0.075em);
+  height: 0.32em;
+  transform: translateY(0.1em);
+  background: linear-gradient(var(--result-ink) 63%, transparent 63% 78%, var(--result-ink) 78%);
+}
+
+.result-record {
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--result-border);
+  color: var(--result-accent);
+  background: var(--result-inset);
+  font-size: clamp(9px, 2.4cqw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 button { font: inherit; }
 
 button:focus-visible { outline: 2px solid #fff3cc; outline-offset: 3px; }
@@ -263,8 +371,15 @@ button:focus-visible { outline: 2px solid #fff3cc; outline-offset: 3px; }
 }
 
 #action:hover { background: #c8efcd; }
-.panel p[hidden] ~ .results[hidden] + #action { margin-top: 0.9em; }
-.panel p[hidden] + .results:not([hidden]) { margin-top: 0.85em; }
+.panel p[hidden] ~ .results[hidden] + .panel-actions { margin-top: 0.9em; }
+
+.screen.is-lost #action {
+  border-color: #e8ab85;
+  background: #deaa88;
+  color: var(--result-ink);
+}
+
+.screen.is-lost #action:hover { background: #f6c19a; }
 
 kbd {
   display: inline-grid;
@@ -281,6 +396,7 @@ kbd {
 }
 
 #action kbd { color: #21332a; background: #c4e7ca; border-color: #6f9a7f; }
+.screen.is-lost #action kbd { color: var(--result-ink); background: #f5c59f; border-color: #ac7a60; }
 
 .controls, .driving-controls, .controls-actions, .start-control, .control-button {
   display: flex;
