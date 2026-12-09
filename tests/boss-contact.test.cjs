@@ -9,15 +9,16 @@ const vm = require("node:vm");
 const stepTime = 1 / 120;
 const throttle = { throttle: 1, brake: 0, steer: 0 };
 
-function encounter({ playerSpeed = 68, targetSpeed = 54.5, gap, side = 0, boost = false, startZ = 5000 } = {}) {
+function encounter({ playerSpeed = 68, targetSpeed = 54.5, gap, side = 0, boost = false, startZ = 5000, stageIndex = 0 } = {}) {
   const context = vm.createContext({ window: {} });
   for (const file of ["config.js", "simulation.js"]) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
   }
-  const { config, simulation } = context.window.Steelshift;
+  const { stages, simulation } = context.window.Steelshift;
+  const config = stages[stageIndex];
   const endClearance = (config.vehicles.player.length + config.vehicles.target.length) / 2;
   const sideClearance = (config.vehicles.player.width + config.vehicles.target.width) / 2;
-  const state = simulation.createState(() => 1);
+  const state = simulation.createState(() => 1, stageIndex);
   state.mode = "running";
   state.phase = "boss";
   // The default straight after the final bend isolates impacts from road drift.
@@ -122,6 +123,77 @@ test("resting alongside the boss does not deal side damage", () => {
   tick();
   assert.equal(state.boss.hp, config.encounter.health);
   assert.equal(state.events.includes("bossHit"), false);
+});
+
+for (const stageIndex of [0, 1]) {
+  for (const boosted of [false, true]) {
+    test(`a soft held flank contact separates in stage ${stageIndex + 1}${boosted ? " during Boost" : ""}`, () => {
+      for (const direction of [-1, 1]) {
+        const { state, config, sideClearance, endClearance, tick, run } = encounter({
+          stageIndex, startZ: 7100, gap: 3,
+          playerSpeed: boosted ? 80 : 60,
+          targetSpeed: boosted ? 80 : 60,
+          boost: boosted,
+        });
+        state.player.x = direction * (sideClearance + 0.005);
+        state.player.steer = -direction * 0.1;
+        const gentleSteering = { ...throttle, steer: -direction * 0.1 };
+        tick(gentleSteering);
+        assert.equal(state.boss.hp, config.encounter.health, "a gentle touch does no damage");
+        run(1.2, gentleSteering);
+        assert.ok(state.target.z - state.player.z > endClearance + 1.25,
+          "the boss must pull fully ahead while inward steering stays held");
+        assert.ok(Math.abs(state.player.x - state.target.x) < sideClearance + 0.3,
+          "clearing the scrape must not require steering away from the boss");
+        assert.equal(state.boss.latched, false, "longitudinal separation rearms a fresh attack");
+        assert.equal(state.boss.sideEscape, 0, "continuous contact must not refresh the short burst");
+        assert.ok(state.boss.sideEscapeCooldown > 0);
+        assert.equal(state.boss.hp, config.encounter.health);
+        assert.equal(state.boss.cooldown, 0, "soft contact must not start a damage cooldown");
+        for (let frame = 0; frame < 4 / stepTime && state.boss.hp === config.encounter.health; frame += 1) {
+          const steer = Math.max(-1, Math.min(1, (state.target.x - state.player.x) * 4));
+          tick({ ...throttle, steer });
+        }
+        assert.equal(state.boss.hp, config.encounter.health - 1,
+          "the player can line up a fresh damaging attack after the cars separate");
+      }
+    });
+  }
+}
+
+test("holding a steering key after a gentle first touch does not glue the cars together", () => {
+  for (const direction of [-1, 1]) {
+    const { state, config, sideClearance, endClearance, tick, run } = encounter({
+      playerSpeed: 60, targetSpeed: 60, gap: 3,
+    });
+    state.player.x = direction * (sideClearance + 0.005);
+    const heldKey = { ...throttle, steer: -direction };
+    tick(heldKey);
+    run(0.6, heldKey);
+    assert.equal(state.boss.hp, config.encounter.health, "a soft initial touch remains a scrape as steering builds");
+    assert.ok(state.target.z - state.player.z > endClearance + 1.25,
+      "the boss must escape before held steering can pin it alongside");
+    assert.equal(state.boss.latched, false);
+  }
+});
+
+test("a gentle recontact during escape recovery separates once the burst rearms", () => {
+  const { state, config, sideClearance, endClearance, tick, run } = encounter({
+    playerSpeed: 60, targetSpeed: 60, gap: 3,
+  });
+  state.boss.sideEscapeCooldown = 0.3;
+  state.player.x = sideClearance + 0.005;
+  state.player.steer = -0.1;
+  const gentleSteering = { ...throttle, steer: -0.1 };
+  tick(gentleSteering);
+  assert.equal(state.boss.latched, true);
+  assert.equal(state.boss.sideEscape, 0, "the short rearm delay prevents an immediate second burst");
+  run(0.35, gentleSteering);
+  assert.ok(state.boss.sideEscape > 0, "an already latched scrape must recover when the delay ends");
+  run(1, gentleSteering);
+  assert.ok(state.target.z - state.player.z > endClearance + 1.25);
+  assert.equal(state.boss.latched, false);
+  assert.equal(state.boss.hp, config.encounter.health);
 });
 
 test("the boss keeps its lead when a boosted player draws alongside", () => {

@@ -51,6 +51,7 @@
 
   const step = 1 / 120;
   const kmhPerMeterPerSecond = 3.6;
+  const speedLabels = { air: "Airborne", boost: "Boost", slow: "Slow" };
   const soundKey = "steelshift.soundMuted";
   const bestKeys = ["steelshift.v1.6.bestTime", "steelshift.v2.mahshahr.bestTime"];
   const bestTimes = bestKeys.map((key) => {
@@ -223,7 +224,7 @@
   function capturePose({ player, target, trucks, traffic, elapsed }) {
     const position = ({ x, z }) => ({ x, z });
     return {
-      player: position(player),
+      player: { ...position(player), airHeight: player.airHeight },
       target: position(target),
       trucks: trucks.map(position),
       traffic: traffic.map(position),
@@ -284,7 +285,8 @@
     const isBoss = state.phase === "boss";
     const isResult = state.mode === "won" || state.mode === "lost";
     const targetGap = target.z - player.z;
-    const power = player.roughTimer > 0 || player.slipTimer > 0 ? "slow" : state.boostTime > 0 ? "boost" : "";
+    const power = player.airHeight > 0 ? "air" :
+      player.roughTimer > 0 || player.slipTimer > 0 ? "slow" : state.boostTime > 0 ? "boost" : "";
     if (shownPhase !== state.phase) {
       shownPhase = state.phase;
       hud.classList.toggle("is-boss", isBoss);
@@ -292,7 +294,7 @@
     }
     if (shownPower !== power) {
       shownPower = power;
-      speedLabel.textContent = power === "slow" ? "Slow" : power === "boost" ? "Boost" : "Speed";
+      speedLabel.textContent = speedLabels[power] ?? "Speed";
       speedLabel.parentElement.classList.toggle("is-boosting", power === "boost");
       speedLabel.parentElement.classList.toggle("is-slowed", power === "slow");
     }
@@ -339,7 +341,8 @@
     const speedFactor = Math.min(1, player.speed / 55);
     const steeringLoad = Math.max(0, (Math.abs(player.steer) - 0.18) / 0.82);
     const turning = brake * 0.64 + steeringLoad * 0.78;
-    const scrub = speedFactor * Math.min(1, Math.max(player.offRoad || player.slipTimer > 0 ? 0.72 : 0, turning));
+    const scrub = player.airHeight > 0 ? 0 :
+      speedFactor * Math.min(1, Math.max(player.offRoad || player.slipTimer > 0 ? 0.72 : 0, turning));
     sound.setScene(state.mode, state.phase, state.stageIndex);
     sound.update({ speed: player.speed, throttle, scrub, offRoad: player.offRoad });
     for (const event of state.events.splice(0)) sound.play(event);

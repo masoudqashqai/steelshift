@@ -104,6 +104,8 @@
         slipDuration: 0.75,
       },
     },
+    ramp: { x: 3, z: 1552, width: 4.5, length: 12, minSpeed: 48, airTime: 0.92, height: 2.55 },
+    junction: { z: 1578, length: 26 },
     target: { x: -2.9, z: 640, speed: 46 },
     trucks: [
       { x: 3, z: 180, speed: 27 },

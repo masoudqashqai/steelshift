@@ -1,4 +1,4 @@
-# Steelshift V2
+# Steelshift V2.1
 
 Steelshift is a two-stage arcade pursuit in Khuzestan. Drive the S-91 GT from the fictional Slab Yard Bypass to Khor Musa Terminal, an oil and petrochemical route inspired by the dry coast around Mahshahr. [Musa Bay reference](https://science.nasa.gov/earth/earth-observatory/musa-bay-iran-85354/)
 
@@ -31,7 +31,9 @@ To publish, push the project files to the repository root. In **Settings → Pag
 
 **Khor Musa Terminal.** Follow the coastal terminal road past rigs, pipelines, tank farms, and Persian signs. Close in on the T-74 Breakwater and land seven hits within 48 seconds. The boss can drop up to three oil slicks. When the warning appears, watch its lane and move aside to keep your speed and steering grip.
 
-Green Boost pads give a burst of speed when any part of the car crosses them. Red hazards slow the car. For a rear hit, line up behind the target and build closing speed. For a side hit, steer firmly into its flank from the neighboring lane. The HUD tracks boss health and escape time. A loss lets you retry the current stage. After winning both stages, you can start the pursuit again from Slab Yard Bypass.
+Stay in the right lane after the Boost pad near the middle of Khor Musa Terminal to take the ramp across the service-road junction.
+
+Green Boost pads give a burst of speed when any part of the car crosses them. Red hazards slow the car. For a rear hit, line up behind the target and build closing speed. For a side hit, steer firmly into its flank from the neighboring lane. Light flank contact makes the boss pull forward, opening room for another attempt. The HUD tracks boss health and escape time. A loss lets you retry the current stage. After winning both stages, you can start the pursuit again from Slab Yard Bypass.
 
 ## Audio
 

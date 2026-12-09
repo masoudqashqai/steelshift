@@ -1032,6 +1032,8 @@
   const poles = [];
   const terminal = coastal ? makeTerminalScenery() : null;
   function place(art, x, z, meters, smooth = false) {
+    if (coastal && config.junction && Math.abs(z - config.junction.z) < config.junction.length / 2 + 1.5 &&
+        (art === terminal.salt || art === stone || art === scrub || art === gravel)) return;
     roadside.push({ art, x, z, meters, smooth });
   }
   function placeAnimated(frames, x, z, meters, rate) {
@@ -1099,6 +1101,23 @@
     placeAnimated(terminal.flares, 54, 1180, 10, 7);
     placeAnimated(terminal.flares, 66, 1220, 8, 8);
     place(terminal.unitSign, -20, 1420, 24, true);
+    if (config.ramp) {
+      const jumpSign = makeArt(38, 67, (box, poly) => {
+        box("#ae9c73", 14, 64, 10, 3);
+        box("#5a7470", 17, 26, 4, 39);
+        box("#bac3a4", 17, 29, 1, 33);
+        poly("#3d5d61", 19, 0, 38, 19, 19, 38, 0, 19);
+        poly("#e9c477", 19, 3, 35, 19, 19, 35, 3, 19);
+        poly("#3d5960", 8, 25, 16, 25, 26, 19, 30, 19, 30, 28, 8, 28);
+        poly("#355761", 11, 19, 13, 14, 21, 12, 24, 15, 25, 19);
+        box("#f0d998", 14, 14, 6, 2);
+        box("#2b4650", 12, 19, 3, 3);
+        box("#2b4650", 21, 17, 3, 3);
+        box("#355761", 24, 9, 6, 2);
+        poly("#355761", 30, 8, 33, 12, 27, 13);
+      });
+      place(jumpSign, 9.5, config.ramp.z - 74, 3.1);
+    }
     place(terminal.refinery, -35, 1550, 43, true);
     place(terminal.pipes, -29, 1660, 34);
     place(terminal.rigSign, 19, 1780, 23, true);
@@ -1320,6 +1339,85 @@
     }
     if (yardEdge.length) thinRoadStrip(context, "#9e7c5e", yardEdge, 10.1, 0.075);
     for (const dash of dashes) thinRoadStrip(context, "#d8c486", dash, 0, 0.079);
+    if (coastal && config.junction) drawJunction(context, camera, project);
+  }
+
+  function drawJunction(context, camera, project) {
+    const { z, length: span } = config.junction;
+    const first = camera.z + near;
+    const last = camera.z + viewDistance;
+    const start = z - span / 2;
+    const end = z + span / 2;
+    if (end + 1 <= first || start - 1 >= last) return;
+    function stripe(color, from, to, left, right) {
+      const a = Math.max(first, from);
+      const b = Math.min(last, to);
+      if (a < b) roadStrip(context, color, project(a), project(b), (left + right) / 2, (right - left) / 2);
+    }
+    // Both access roads share the ground plane; the chase camera never follows the jump height.
+    stripe("#a59d7c", start - 0.8, end + 0.8, -90, -roadHalfWidth);
+    stripe("#a59d7c", start - 0.8, end + 0.8, roadHalfWidth, 90);
+    stripe("#40555b", start, end, -90, 90);
+    stripe("#445b61", start + 3, end - 3, -90, 90);
+    for (const [left, right] of [[-90, -roadHalfWidth - 0.6], [roadHalfWidth + 0.6, 90]]) {
+      stripe("#e0d1a5", start + 0.25, start + 0.45, left, right);
+      stripe("#e0d1a5", end - 0.45, end - 0.25, left, right);
+    }
+    for (let x = -86; x < 90; x += 8) {
+      if (x + 4 > -roadHalfWidth - 1 && x < roadHalfWidth + 1) continue;
+      stripe("#cfbf8a", z - 0.12, z + 0.12, x, x + 4);
+    }
+    for (const side of [-1, 1]) {
+      const stopX = side * (roadHalfWidth + 3.6);
+      stripe("#dfd8b7", start + 1.8, end - 1.8, stopX - 0.18, stopX + 0.18);
+      for (const offset of [-5, 5]) {
+        stripe("#9fae9c", z + offset - 0.14, z + offset + 0.14, side < 0 ? -23 : 12, side < 0 ? -12 : 23);
+      }
+    }
+    // Broken route guidance continues through the junction and leaves the cross street readable.
+    for (let center = start + 2; center < end; center += 7) stripe("#d8c486", center, center + 2.8, -0.07, 0.07);
+  }
+
+  function drawRamp(context, camera, project) {
+    if (!coastal || !config.ramp) return;
+    const ramp = config.ramp;
+    const first = camera.z + near;
+    const last = camera.z + viewDistance;
+    const start = ramp.z - ramp.length / 2;
+    const lip = ramp.z + ramp.length / 2;
+    if (lip <= first || start >= last) return;
+    const left = ramp.x - ramp.width / 2;
+    const right = ramp.x + ramp.width / 2;
+    function point(z, x, raised = true) {
+      const p = project(z);
+      const rise = raised ? 0.45 * Math.max(0, Math.min(1, (z - start) / ramp.length)) : 0;
+      return { x: p.x + x * p.scale, y: p.y - rise * p.scale };
+    }
+    const back = Math.max(first, start);
+    const front = Math.min(last, lip);
+    const bl = point(back, left), br = point(back, right);
+    const fl = point(front, left), fr = point(front, right);
+    const groundLeft = point(front, left, false), groundRight = point(front, right, false);
+    polygon(context, "#314d55", bl.x, bl.y, groundLeft.x, groundLeft.y, fl.x, fl.y);
+    polygon(context, "#2d4951", br.x, br.y, groundRight.x, groundRight.y, fr.x, fr.y);
+    polygon(context, "#697d7c", bl.x, bl.y, fl.x, fl.y, fr.x, fr.y, br.x, br.y);
+    function paint(color, z1, z2, x1, x2) {
+      const from = Math.max(back, z1), to = Math.min(front, z2);
+      if (from >= to) return;
+      const a = point(from, x1), b = point(to, x1), c = point(to, x2), d = point(from, x2);
+      polygon(context, color, a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y);
+    }
+    paint("#d7bb79", start, lip, left, left + 0.16);
+    paint("#d7bb79", start, lip, right - 0.16, right);
+    paint("#eacb85", lip - 0.35, lip, left, right);
+    for (const center of [start + 2.6, start + 6.4, start + 9.9]) {
+      if (center - 1.1 < back || center + 1.1 > front) continue;
+      const tailLeft = point(center - 1.1, ramp.x - 1.2);
+      const tip = point(center + 1.1, ramp.x);
+      const tailRight = point(center - 1.1, ramp.x + 1.2);
+      const inset = point(center - 0.15, ramp.x);
+      polygon(context, "#ead18e", tailLeft.x, tailLeft.y, tip.x, tip.y, tailRight.x, tailRight.y, inset.x, inset.y);
+    }
   }
 
   function drawDeadlineStripe(context, camera, project) {
@@ -1638,7 +1736,7 @@
   function drawPlayerEffects(context, state, x, y) {
     const { player } = state;
     const rough = player.offRoad || player.roughTimer > 0;
-    if (rough && player.speed > 5) {
+    if (rough && player.speed > 5 && !(player.airHeight > 0)) {
       const side = Math.sign(player.x);
       for (let i = 0; i < 9; i++) {
         const phase = (state.elapsed * 2.8 + i / 9) % 1;
@@ -1659,14 +1757,14 @@
   function drawPlayerBody(context, layer, state, front) {
     // The first row of the native sprite is the front bumper.
     const x = Math.round(front.x - coupe.width / 2);
-    const y = Math.round(front.y);
+    const y = state.player.airHeight > 0 ? front.y : Math.round(front.y);
     if (!layer) {
       context.drawImage(coupe, x, y);
       return;
     }
 
     // Composite the rigid sprite above the pixel grid for subpixel vertical motion.
-    const amplitude = state.mode === "running" ? 0.16 + 0.09 * Math.min(1, state.player.speed / 18) : 0;
+    const amplitude = state.mode === "running" && !(state.player.airHeight > 0) ? 0.16 + 0.09 * Math.min(1, state.player.speed / 18) : 0;
     const vibration = Math.sin(state.elapsed * 2 * Math.PI * 10) * amplitude;
     layer.style.left = `${100 * x / width}%`;
     layer.style.top = `${100 * y / height}%`;
@@ -1709,7 +1807,10 @@
     });
     return {
       ...state,
-      player: placeVehicle(state.player, previous.player),
+      player: {
+        ...placeVehicle(state.player, previous.player),
+        airHeight: mix(previous.player.airHeight ?? 0, state.player.airHeight ?? 0)
+      },
       target: placeVehicle(state.target, previous.target),
       trucks: state.trucks.map((vehicle, i) => placeVehicle(vehicle, previous.trucks[i])),
       traffic: state.traffic.map((vehicle, i) => placeVehicle(vehicle, previous.traffic[i])),
@@ -1747,14 +1848,25 @@
       sky(context, camera.heading, player.x, state.elapsed, player.z);
       drawRoad(context, camera, project);
       drawSurfaceFeatures(context, state, camera, project);
+      drawRamp(context, camera, project);
       drawDeadlineStripe(context, camera, project);
       drawWires(context, camera, project, poleBounds);
       drawWorld(context, state, camera, project, poleBounds);
       const point = project(player.z);
       const x = point.x + player.x * point.scale;
-      drawPlayerEffects(context, state, x, point.y);
       const front = project(player.z + vehicles.player.length / 2);
       front.x += player.x * front.scale;
+      drawPlayerEffects(context, state, x, point.y - (player.airHeight ?? 0) * front.scale);
+      if (player.airHeight > 0) {
+        const shadowWidth = 27 - Math.min(5, player.airHeight * 1.8);
+        const shadowY = front.y + 31;
+        context.globalAlpha = 0.45;
+        polygon(context, "#203b43", front.x - shadowWidth, shadowY, front.x - shadowWidth * 0.65, shadowY - 4,
+          front.x + shadowWidth * 0.65, shadowY - 4, front.x + shadowWidth, shadowY,
+          front.x + shadowWidth * 0.6, shadowY + 4, front.x - shadowWidth * 0.6, shadowY + 4);
+        context.globalAlpha = 1;
+        front.y -= player.airHeight * front.scale;
+      }
       drawPlayerBody(context, foreground?.player, state, front);
       if (foreground) {
         const { sparks, sparkContext } = foreground;

@@ -1,5 +1,10 @@
 # Changelog
 
+## V2.1
+
+- The boss pulls ahead briefly after a gentle flank contact so the cars separate and the player can set up another hit.
+- Added a right-lane ramp at Khor Musa Terminal for jumping across a four-way service-road junction.
+
 ## V2
 
 - Added Khor Musa Terminal, a coastal oil and petrochemical pursuit in Mahshahr, Khuzestan. Original pixel art includes oil derricks, refinery tanks, Persian signs, and the tidal bay on the horizon.

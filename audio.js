@@ -217,6 +217,7 @@
       engage: 0.31, boost: 0.46, truckHit: 0.28, trafficHit: 0.21, bossHit: 0.37,
       slag: 0.39, repair: 0.29, oil: 0.28, steelSpill: 0.36, win: 0.93, lose: 0.75,
       oilWarning: 0.43, oilDrop: 0.36, relay: 0.38,
+      rampLaunch: 0.3, rampLand: 0.2,
     }[event];
     if (!duration) return null;
     const buffer = context.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
@@ -249,6 +250,16 @@
       write(samples, 0, 0.065, 0.13, mutedKeys(76));
       write(samples, 0.13, 0.17, 0.11, mutedKeys(69));
       write(samples, 0.02, 0.1, 0.035, (time) => noise() * Math.exp(-time * 58));
+    } else if (event === "rampLaunch") {
+      write(samples, 0, 0.095, 0.12, metallicTap);
+      let air = 0;
+      write(samples, 0.02, 0.28, 0.34, (_, position) => {
+        air += (noise() - air) * 0.1;
+        return air * Math.sin(Math.PI * position);
+      });
+    } else if (event === "rampLand") {
+      write(samples, 0, 0.17, 0.34, kick);
+      write(samples, 0.016, 0.13, 0.18, snare(noise, 110));
     } else if (event === "boost") {
       write(samples, 0, duration, 0.43, (time, position) => {
         const angle = tau * (144 * time + 770 * time * time);

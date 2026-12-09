@@ -25,7 +25,10 @@
       stageIndex,
       mode: "ready",
       phase: "approach",
-      player: { x: 0, z: 0, speed: 0, steer: 0, offRoad: false, hitTimer: 0, roughTimer: 0, slipTimer: 0 },
+      player: {
+        x: 0, z: 0, speed: 0, steer: 0, offRoad: false, hitTimer: 0, roughTimer: 0, slipTimer: 0,
+        airTime: 0, airHeight: 0, rampUsed: false,
+      },
       target: { ...config.target },
       trucks: config.trucks.map((truck) => ({ ...truck })),
       traffic: config.traffic.map((vehicle) => ({ ...vehicle })),
@@ -41,6 +44,8 @@
         latched: false,
         cooldown: 0,
         stagger: 0,
+        sideEscape: 0,
+        sideEscapeCooldown: 0,
         laneFrom: config.target.x,
         laneTo: -config.target.x,
         oilWarning: 0,
@@ -63,6 +68,13 @@
 
   function drive(player, input, dt, speedBonus, config) {
     const shoulderLimit = config.roadHalfWidth + 4.5;
+    if (player.airTime > 0) {
+      player.steer += clamp(input.steer * 0.25 - player.steer, -2 * dt, 2 * dt);
+      player.x = clamp(player.x + player.steer * Math.min(11, player.speed * 0.2) * 0.35 * dt,
+        -shoulderLimit, shoulderLimit);
+      player.z += player.speed * dt;
+      return;
+    }
     const speedRatio = player.speed / config.maxSpeed;
     const segment = config.segments[Math.floor(player.z / config.segmentLength)];
     const curve = segment?.curve ?? 0;
@@ -83,6 +95,34 @@
     const bendDrift = curve * Math.min(1, speedRatio) ** 2 * 3.8;
     player.x = clamp(player.x + (player.steer * steeringSpeed - bendDrift) * dt, -shoulderLimit, shoulderLimit);
     player.z += player.speed * dt;
+  }
+
+  function advanceRamp(state, previousX, previousZ, dt) {
+    const config = stageConfig(state);
+    const ramp = config.ramp;
+    if (!ramp) return false;
+    const { player } = state;
+    let flightTime = dt;
+    if (player.airTime <= 0) {
+      const lip = ramp.z + ramp.length / 2;
+      if (player.rampUsed || previousZ >= lip || player.z < lip || player.speed < ramp.minSpeed) return false;
+      const crossing = (lip - previousZ) / (player.z - previousZ);
+      const launchX = previousX + (player.x - previousX) * crossing;
+      if (Math.abs(launchX - ramp.x) > (ramp.width - config.vehicles.player.width) / 2) return false;
+      player.rampUsed = true;
+      player.airTime = ramp.airTime;
+      player.steer = clamp(player.steer, -0.25, 0.25);
+      flightTime *= 1 - crossing;
+      state.events.push("rampLaunch");
+    }
+    player.airTime = Math.max(0, player.airTime - flightTime);
+    const progress = 1 - player.airTime / ramp.airTime;
+    player.airHeight = 4 * ramp.height * progress * (1 - progress);
+    if (player.airTime === 0) {
+      player.airHeight = 0;
+      state.events.push("rampLand");
+    }
+    return true;
   }
 
   function resolveTrafficContact(state, obstacle, dimensions, event, previousX, previousZ) {
@@ -173,6 +213,8 @@
       boss.hitFlash = Math.max(0, boss.hitFlash - dt);
       boss.cooldown = Math.max(0, boss.cooldown - dt);
       boss.stagger = Math.max(0, boss.stagger - dt);
+      boss.sideEscape = Math.max(0, boss.sideEscape - dt);
+      boss.sideEscapeCooldown = Math.max(0, boss.sideEscapeCooldown - dt);
       const encounterTime = config.encounter.duration - boss.timeLeft;
       const change = clamp((encounterTime - laneChangeStart) / laneChangeDuration, 0, 1);
       target.x = boss.laneFrom + (boss.laneTo - boss.laneFrom) * smooth(change);
@@ -189,6 +231,10 @@
       const paceSpeed = clamp(player.speed + (desiredGap - gap) * 1.8,
         flankCruiseSpeed, config.maxSpeed + config.boost.speedBonus + 10);
       let goal = rearCruiseSpeed + (paceSpeed - rearCruiseSpeed) * outsideLane;
+      if (boss.sideEscape > 0) {
+        // Clear a soft flank contact even while the player keeps steering inward.
+        goal = Math.max(goal, Math.min(config.maxSpeed + config.boost.speedBonus + 10, player.speed + 10));
+      }
       if (boss.oilPreparing) {
         // The announced oil attack opens a gap before leaving a trail in one lane.
         const oilPace = clamp(player.speed + (40 - gap) * 1.8,
@@ -197,7 +243,7 @@
       }
       const urgency = outsideLane * smooth(clamp((10 - gap) / 8, 0, 1));
       const closingSpeed = Math.max(0, player.speed - target.speed);
-      const accelerate = boss.oilPreparing ? 40 :
+      const accelerate = boss.sideEscape > 0 ? 48 : boss.oilPreparing ? 40 :
         boss.stagger > 0 && outsideLane < 0.5 ? 2 : 28 + Math.min(80, closingSpeed * 2.6) * urgency;
       const decelerate = boss.stagger > 0 ? 8 : 26;
       target.speed += clamp(goal - target.speed, -decelerate * dt, accelerate * dt);
@@ -251,6 +297,7 @@
     boss.cooldown = sideHit ? sideRecoveryTime : hitCooldown;
     boss.stagger = sideHit ? 0.72 : 0.42;
     boss.hitFlash = 0.55;
+    boss.sideEscape = 0;
     player.hitTimer = Math.max(impactTime, player.hitTimer);
     target.speed = Math.max(32, target.speed - 4.5);
     player.speed = Math.min(player.speed, target.speed - 8.5);
@@ -330,6 +377,10 @@
     } else if (rearContact && closingSpeed > 0) {
       // Open enough room after a soft touch to build a damaging rear impact.
       player.speed = Math.min(player.speed, Math.max(0, target.speed - rearReboundSpeed));
+    } else if (!endContact && boss.sideEscapeCooldown === 0) {
+      // The rearm delay also covers a new scrape that starts during recovery.
+      boss.sideEscape = 1.1;
+      boss.sideEscapeCooldown = 2.2;
     }
   }
 
@@ -357,26 +408,31 @@
     player.roughTimer = Math.max(0, player.roughTimer - duration);
     player.slipTimer = Math.max(0, player.slipTimer - duration);
     drive(player, input, duration, speedBonus, config);
+    const airborneStep = advanceRamp(state, previousX, previousZ, duration);
     state.boostTime = Math.max(0, state.boostTime - duration);
     advanceTarget(state, previousX, previousZ, duration);
     advanceBossOil(state, duration);
     for (const truck of trucks) {
       truck.z += truck.speed * duration;
-      resolveTrafficContact(state, truck, config.vehicles.truck, "truckHit", previousX, previousZ);
+      if (!airborneStep) resolveTrafficContact(state, truck, config.vehicles.truck, "truckHit", previousX, previousZ);
     }
     for (const car of traffic) {
       car.z += car.speed * duration;
-      resolveTrafficContact(state, car, config.vehicles.traffic, "trafficHit", previousX, previousZ);
+      if (!airborneStep) resolveTrafficContact(state, car, config.vehicles.traffic, "trafficHit", previousX, previousZ);
     }
     // Limit the swept path to the moving lead before testing bumper and flank contact.
     const minimumBossLead = config.vehicles.target.length / 2 + 0.15;
     const paceLimit = approach ? Infinity : target.z - minimumBossLead;
     const paceLimited = player.z > paceLimit;
     player.z = Math.min(player.z, paceLimit);
-    resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ, duration);
-    crossRoadFeatures(state, previousX, previousZ);
+    if (airborneStep) {
+      boss.latched = false;
+    } else {
+      resolveBossContact(state, previousX, previousZ, previousTargetX, previousTargetZ, duration);
+      crossRoadFeatures(state, previousX, previousZ);
+    }
     if (paceLimited && !boss.disabled) player.speed = Math.min(player.speed, target.speed);
-    player.offRoad = Math.abs(player.x) > config.roadHalfWidth;
+    player.offRoad = player.airTime <= 0 && Math.abs(player.x) > config.roadHalfWidth;
     state.elapsed += duration;
 
     if (state.phase === "approach") {
