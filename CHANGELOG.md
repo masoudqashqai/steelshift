@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.5.4
+
+- Replaced the slab trailer sprites with compact rigid cargo trucks and aligned the new rear bumper art with the existing collision footprint.
+
 ## V1.5.3
 
 - Eased traffic into its alongside scale and carried it along the projected lane during overtakes.

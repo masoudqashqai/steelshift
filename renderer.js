@@ -126,50 +126,50 @@
     }
   }));
 
-  function makeTruck(cab, roof) {
-    return makeArt(62, 76, (box, poly) => {
-      poly("#3d3737", 0, 69, 14, 61, 49, 61, 62, 69, 57, 75, 4, 75);
-      box("#33353b", 5, 41, 8, 18);
-      box("#33353b", 49, 41, 8, 18);
-      box("#23262c", 5, 56, 12, 19);
-      box("#23262c", 45, 56, 12, 19);
-      box("#4c4a4b", 7, 65, 3, 8);
-      box("#4c4a4b", 52, 65, 3, 8);
-      poly("#343c41", 10, 31, 10, 13, 15, 3, 47, 3, 52, 13, 52, 31);
-      poly(cab, 12, 28, 12, 14, 17, 6, 45, 6, 50, 14, 50, 28);
-      poly(roof, 16, 8, 20, 5, 44, 5, 48, 10, 14, 10);
-      box("#2b3c43", 17, 12, 28, 11);
-      box("#708483", 18, 13, 26, 2);
-      box(cab, 30, 12, 2, 11);
-      box("#343c41", 5, 17, 7, 3);
-      box("#343c41", 50, 17, 7, 3);
-      poly("#363d41", 2, 57, 8, 29, 54, 29, 60, 57, 60, 65, 2, 65);
-      poly("#838984", 7, 48, 14, 24, 48, 24, 55, 48);
-      poly("#a6ada2", 8, 44, 15, 24, 46, 24, 49, 32, 13, 32);
-      for (const [y, inset] of [[44, 7], [50, 6], [56, 5]]) {
-        const span = 62 - inset * 2;
-        box("#353a40", inset, y, span, 6);
-        box("#6f7878", inset + 1, y + 1, span - 2, 3);
-        box("#aeb0a4", inset + 1, y, span - 2, 1);
-        box("#7d6044", inset + 6, y + 4, 7, 2);
-        box("#7d6044", 49 - inset, y + 4, 7, 2);
+  function makeCargoTruck(paint, highlight, shade) {
+    const art = makeArt(62, 48, (box, poly) => {
+      poly("#39373a", 0, 43, 9, 39, 53, 39, 62, 43, 56, 47, 6, 47);
+      for (const x of [6, 47]) {
+        box("#22272c", x, 32, 9, 15);
+        box("#455057", x + 2, 42, 2, 4);
       }
-      poly("#786444", 19, 24, 22, 24, 18, 61, 15, 61);
-      poly("#786444", 41, 24, 44, 24, 47, 61, 44, 61);
-      poly("#b99d65", 19, 24, 20, 24, 16, 60, 15, 60);
-      poly("#b99d65", 41, 24, 42, 24, 45, 60, 44, 60);
-      box("#30363c", 1, 62, 60, 7);
-      box("#9a7954", 2, 62, 58, 2);
-      box("#923e37", 5, 64, 11, 4);
-      box("#923e37", 46, 64, 11, 4);
-      box("#f18a60", 5, 64, 6, 2);
-      box("#f18a60", 51, 64, 6, 2);
-      box("#cabe93", 26, 64, 10, 3);
-      box("#738082", 2, 68, 58, 2);
+
+      // The cab and cargo body share one chassis.
+      poly("#30383d", 9, 20, 9, 10, 15, 3, 46, 3, 53, 10, 53, 20);
+      poly(paint, 11, 19, 11, 11, 17, 5, 45, 5, 51, 11, 51, 19);
+      box(highlight, 16, 6, 30, 2);
+      box("#293c42", 16, 10, 30, 6);
+      box("#748d8b", 17, 11, 28, 1);
+      box("#39464a", 5, 13, 6, 3);
+      box("#39464a", 51, 13, 6, 3);
+
+      poly("#394247", 3, 20, 10, 14, 52, 14, 59, 20, 59, 37, 3, 37);
+      poly(highlight, 4, 20, 11, 15, 51, 15, 58, 20);
+      box(shade, 4, 20, 54, 17);
+      box(paint, 8, 22, 46, 12);
+      box(highlight, 8, 22, 46, 1);
+      for (const x of [14, 30, 46]) {
+        box(shade, x, 23, 2, 9);
+      }
+      box("#adb1a0", 27, 31, 8, 2);
+      box("#75756a", 6, 35, 50, 2);
+      for (const x of [8, 18, 41, 51]) box("#c3a77c", x, 35, 3, 1);
+
+      box("#272e34", 3, 37, 56, 7);
+      for (const x of [6, 48]) {
+        box("#973f32", x, 38, 8, 3);
+        box("#f38153", x + 1, 38, 4, 2);
+      }
+      box("#d7c6a0", 27, 38, 8, 3);
+      box("#79868a", 4, 42, 54, 2);
     });
+    return { art, bumperRow: 42, size: 1 };
   }
 
-  const truckSprites = [makeTruck("#546f65", "#8aa091"), makeTruck("#9b8453", "#c6ac74")];
+  const truckSprites = [
+    makeCargoTruck("#426a77", "#8cabaa", "#344d58"),
+    makeCargoTruck("#8c5141", "#c38b71", "#583d37")
+  ];
 
   const compact = makeArt(48, 35, (box, poly) => {
     poly("#373339", 1, 31, 8, 28, 40, 28, 47, 31, 44, 34, 4, 34);
@@ -1004,7 +1004,7 @@
     }
 
     state.trucks.forEach((truck, index) => {
-      addTraffic(truck, vehicles.truck, { art: truckSprites[index], bumperRow: 69, size: 1 });
+      addTraffic(truck, vehicles.truck, truckSprites[index]);
     });
     for (const car of state.traffic) {
       addTraffic(car, vehicles.traffic, trafficSprites[car.style]);
