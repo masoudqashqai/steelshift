@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.6.6
+
+- Fixed rear bumper contacts holding the player against the boss while the cars were separating.
+- Added enough separation after a soft rear contact to build speed for a damaging hit on the next approach.
+
 ## V1.6.5
 
 - Kept the boss visibly ahead during the fight by matching its pace at the minimum pursuit gap, including during Boost.

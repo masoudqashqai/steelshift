@@ -11,6 +11,7 @@
   const minimumBossLead = config.vehicles.target.length / 2 + 0.15;
   const flankGap = 3;
   const rearClosingSpeed = 8.5;
+  const rearReboundSpeed = rearClosingSpeed + 1.5;
   const rearAlignment = 1.2;
   const sideImpactSpeed = 2.2;
   const hitCooldown = 0.72;
@@ -220,8 +221,11 @@
     const [endEntry, endExit] = axisInterval(previousEnd, end, endClearance);
     const contact = Math.max(0, sideEntry, endEntry);
     const leave = Math.min(sideExit, endExit);
+    // Let touching bumpers separate despite roundoff in their world positions.
+    const separatingEnd = Math.abs(previousEnd) >= endClearance - 1e-8 && previousEnd * (end - previousEnd) > 0;
+    const separatingSide = Math.abs(previousSide) >= sideClearance - 1e-8 && previousSide * (side - previousSide) > 0;
 
-    if (leave <= 0 || contact > Math.min(1, leave)) {
+    if (leave <= 0 || contact > Math.min(1, leave) || separatingEnd || separatingSide) {
       if (Math.abs(side) > sideClearance + 0.3 || Math.abs(end) > endClearance + 1.25) boss.latched = false;
       return;
     }
@@ -260,7 +264,8 @@
       }
       damageBoss(state, crossingSide);
     } else if (rearContact && closingSpeed > 0) {
-      player.speed = Math.min(player.speed, Math.max(0, target.speed - 4.5));
+      // Open enough room after a soft touch to build a damaging rear impact.
+      player.speed = Math.min(player.speed, Math.max(0, target.speed - rearReboundSpeed));
     }
   }
 
