@@ -240,10 +240,11 @@
     const { player } = state;
     const { throttle, brake } = controls.drive;
     const speedFactor = Math.min(1, player.speed / 55);
-    const rough = player.offRoad || player.slipTimer > 0;
-    const scrub = speedFactor * Math.max(rough ? 0.72 : 0, brake * 0.48 + Math.abs(player.steer) * 0.52);
+    const steeringLoad = Math.max(0, (Math.abs(player.steer) - 0.18) / 0.82);
+    const turning = brake * 0.64 + steeringLoad * 0.78;
+    const scrub = speedFactor * Math.min(1, Math.max(player.offRoad || player.slipTimer > 0 ? 0.72 : 0, turning));
     sound.setScene(state.mode, state.phase);
-    sound.update({ speed: player.speed, throttle, scrub });
+    sound.update({ speed: player.speed, throttle, scrub, offRoad: player.offRoad });
     for (const event of state.events.splice(0)) sound.play(event);
   }
 

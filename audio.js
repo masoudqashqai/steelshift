@@ -224,11 +224,30 @@
     return buffer;
   }
 
+  function makeAsphaltSlide(context) {
+    const buffer = context.createBuffer(1, sampleRate * 2, sampleRate);
+    const samples = buffer.getChannelData(0);
+    const noise = noiseGenerator(0x7143);
+    let hiss = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const time = i / sampleRate;
+      const flutter = Math.sin(tau * 3 * time) * 2.4 + Math.sin(tau * 8.5 * time) * 0.84;
+      const friction = tau * 671 * time + flutter;
+      const edge = tau * 924.5 * time + flutter * 1.4;
+      const pressure = 0.74 + 0.16 * Math.sin(tau * 5 * time) + 0.1 * Math.sin(tau * 12.5 * time);
+      hiss += (noise() - hiss) * 0.31;
+      samples[i] = pressure * (0.53 * Math.sin(friction) + 0.17 * Math.sin(edge) +
+        0.09 * Math.sin(2 * friction) + 0.11 * hiss);
+    }
+    return buffer;
+  }
+
   function create() {
     let context;
     let master;
     let tracks;
-    let scrubNoise;
+    let gravelNoise;
+    let asphaltSlide;
     let transport;
     let offset = 0;
     let nextStart = 0;
@@ -321,9 +340,10 @@
       if (!context || transport) return;
       if (!tracks) {
         tracks = { approach: makeApproach(context), boss: makeBoss(context) };
-        scrubNoise = context.createBuffer(1, sampleRate, sampleRate);
+        asphaltSlide = makeAsphaltSlide(context);
+        gravelNoise = context.createBuffer(1, sampleRate, sampleRate);
         const noise = noiseGenerator();
-        const samples = scrubNoise.getChannelData(0);
+        const samples = gravelNoise.getChannelData(0);
         let tread = 0;
         let low = 0;
         for (let i = 0; i < samples.length; i++) {
@@ -360,10 +380,14 @@
       const tireGain = context.createGain();
       tireGain.gain.value = 0;
       tireFilter.connect(tireGain).connect(gate);
-      const tire = loop(scrubNoise, tireFilter, when);
+      const tire = loop(gravelNoise, tireFilter, when);
+      const slideGain = context.createGain();
+      slideGain.gain.value = 0;
+      slideGain.connect(gate);
+      const slide = loop(asphaltSlide, slideGain, when);
 
-      transport = { gate, when, musicBus, motor, sub, motorFilter, motorGain, tireFilter, tireGain, voices: new Set(),
-        sources: [motor, sub, tire], nodes: [gate, musicBus, motorFilter, motorGain, tireFilter, tireGain] };
+      transport = { gate, when, musicBus, motor, sub, motorFilter, motorGain, tireGain, slide, slideGain, voices: new Set(),
+        sources: [motor, sub, tire, slide], nodes: [gate, musicBus, motorFilter, motorGain, tireFilter, tireGain, slideGain] };
       startMusic(transport, phase, when, offset);
     }
 
@@ -408,7 +432,7 @@
       }
     }
 
-    function update({ speed, throttle, scrub }) {
+    function update({ speed, throttle, scrub, offRoad }) {
       if (!transport) return;
       const now = context.currentTime;
       const ratio = Math.min(speed / 68, 1.18);
@@ -417,8 +441,9 @@
       transport.sub.frequency.setTargetAtTime(pitch * 0.5, now, 0.06);
       transport.motorFilter.frequency.setTargetAtTime(260 + ratio * 560 + throttle * 220, now, 0.07);
       transport.motorGain.gain.setTargetAtTime(0.012 + 0.021 * ratio + 0.025 * throttle, now, 0.06);
-      transport.tireFilter.frequency.setTargetAtTime(620 + ratio * 420 + scrub * 180, now, 0.06);
-      transport.tireGain.gain.setTargetAtTime(scrub * 0.22, now, 0.035);
+      transport.tireGain.gain.setTargetAtTime(offRoad ? scrub * 0.17 : 0, now, 0.043);
+      transport.slide.playbackRate.setTargetAtTime(0.82 + ratio * 0.21 + scrub * 0.18, now, 0.055);
+      transport.slideGain.gain.setTargetAtTime(offRoad ? 0 : scrub ** 1.5 * 0.13, now, 0.028);
     }
 
     function play(event) {

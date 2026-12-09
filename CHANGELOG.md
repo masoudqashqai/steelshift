@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.6.2
+
+- Added a speed-sensitive asphalt tire squeal and reserved the granular tire sound for the shoulders.
+- Raised the roadside warning and chevron boards on longer posts at the same face size.
+
 ## V1.6.1
 
 - Calibrated the boss's sprite against the player's size while keeping its rear bumper on the contact point.

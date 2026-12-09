@@ -1,4 +1,4 @@
-# Steelshift V1.6.1
+# Steelshift V1.6.2
 
 Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the factory gate, slab and coil yard, process towers, and maintenance workshop. The road continues beyond the bypass exit during the boss encounter. A chase takes about a minute.
 
@@ -35,7 +35,7 @@ Green Boost pads give a burst of speed. Red road hazards slow the S-91 GT. An oi
 
 ## Audio
 
-The approach and boss encounter have distinct original dark synth loops. The approach uses a slow minor-key motif and factory ambience. A faster riff takes over with a crossfade when the boss engages. Web Audio also synthesizes the engine, a speed-sensitive tire slide, and cues locally. Start the game or use the Sound button to activate audio. The game remembers the sound setting when browser storage is available.
+The approach and boss encounter have distinct original dark synth loops. The approach uses a slow minor-key motif and factory ambience. A faster riff takes over with a crossfade when the boss engages. Web Audio synthesizes the engine, a speed-sensitive asphalt tire squeal, separate off-road grit, and event cues locally. Start the game or use the Sound button to activate audio. The game remembers the sound setting when browser storage is available.
 
 ## Implementation
 
