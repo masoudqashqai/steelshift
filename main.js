@@ -25,7 +25,8 @@
   const hud = byId("hud");
   const hudHealth = byId("hud-health");
   const healthReading = byId("health-reading");
-  const healthPips = [...byId("health-bar").children];
+  const healthPips = Array.from({ length: config.encounter.health }, () => document.createElement("span"));
+  byId("health-bar").replaceChildren(...healthPips);
   const encounterCue = byId("encounter-cue");
   const results = byId("results");
   const resultIcon = byId("result-icon");
@@ -35,7 +36,7 @@
   const resultBest = byId("result-best");
 
   const panels = {
-    ready: ["Pursuit ready", "Weave past traffic and close to 40 m. Land three clean hits from behind.", "Start chase", "Space"],
+    ready: ["Pursuit ready", `Close to ${config.encounter.range} m, then land ${config.encounter.health} clean rear hits in ${config.encounter.duration} s.`, "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
     won: ["Mission complete", "The target has stopped.", "Run again", "Space"],
     lost: ["Mission failed", "The target reached the exit before engagement.", "Retry chase", "Space"],
@@ -44,7 +45,7 @@
   const step = 1 / 120;
   const kmhPerMeterPerSecond = 3.6;
   const soundKey = "steelshift.soundMuted";
-  const bestKey = "steelshift.v1.2.bestTime";
+  const bestKey = "steelshift.v1.5.bestTime";
   const scene = renderer.create(canvas);
   const sound = audio.create();
   const controls = input.create({ start, pause: togglePause, sound: toggleSound });

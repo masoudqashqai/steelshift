@@ -4,7 +4,12 @@
   const game = window.Steelshift ??= {};
   const segmentLength = 20;
   const engagementDeadline = 3300;
-  const length = 5100;
+  const maxSpeed = 68;
+  const boost = { duration: 2.4, speedBonus: 12 };
+  const encounter = { range: 40, duration: 35, health: 5 };
+  // Cover the full fight at the speed cap after the latest possible engagement.
+  const encounterEnd = engagementDeadline + (maxSpeed + boost.speedBonus) * encounter.duration;
+  const length = Math.max(5100, Math.ceil(encounterEnd / segmentLength) * segmentLength);
   const bends = [
     { start: 800, end: 1560, transition: 180, curve: 0.52 },
     { start: 2340, end: 2820, transition: 120, curve: -0.88 },
@@ -29,8 +34,8 @@
     length,
     engagementDeadline,
     roadHalfWidth: 6.2,
-    maxSpeed: 68,
-    encounter: { range: 40, duration: 20, health: 3 },
+    maxSpeed,
+    encounter,
     segments,
     vehicles: {
       player: { width: 1.86, length: 4.46 },
@@ -49,7 +54,7 @@
       { x: -2.95, z: 890, speed: 34, style: 2 },
       { x: 2.95, z: 1240, speed: 38, style: 3 },
     ],
-    boost: { duration: 2.4, speedBonus: 12 },
+    boost,
     boostPads: [
       { x: 3, z: 620, width: 3.2, length: 16 },
       { x: -3, z: 1860, width: 3.2, length: 16 },

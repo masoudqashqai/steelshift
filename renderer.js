@@ -86,6 +86,9 @@
 
   const targetCars = Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(42, 23, (box, poly) => {
     const disabled = damage === encounter.health;
+    const wear = damage / encounter.health;
+    const leftDamage = wear >= 0.2;
+    const rightDamage = wear >= 0.4;
     poly("#2b2729", 0, 20, 7, 17, 35, 17, 42, 20, 38, 22, 4, 22);
     box("#292329", 4, 16, 6, 7);
     box("#292329", 32, 16, 6, 7);
@@ -95,16 +98,26 @@
     box("#53716f", 15, 5, 14, 2);
     box(disabled ? "#895a45" : "#ed9f52", 8, 12, 27, 2);
     box("#362630", 5, 14, 32, 4);
-    box(damage >= 1 ? "#8e3b39" : "#f85f4e", 6, 15, 9, 2);
-    box(damage >= 2 ? "#8e3b39" : "#f85f4e", 27, 15, 9, 2);
+    box(leftDamage ? "#8e3b39" : "#f85f4e", 6, 15, 9, 2);
+    box(rightDamage ? "#8e3b39" : "#f85f4e", 27, 15, 9, 2);
     box("#d9b789", 18, 15, 6, 3);
-    if (damage >= 1) {
+    if (leftDamage) {
       poly("#694044", 3, 17, 14, 17, 19, 20, 7, 20);
       box("#e28d54", 6, 18, 5, 1);
     }
-    if (damage >= 2) {
+    if (rightDamage) {
       poly("#513b3d", 24, 12, 29, 11, 35, 13, 39, 17, 32, 18, 27, 15);
       box("#f0ad65", 29, 13, 4, 1);
+    }
+    if (wear >= 0.6) {
+      poly("#563534", 10, 12, 17, 12, 22, 16, 29, 16, 26, 19, 16, 18);
+      box("#ae7458", 15, 16, 6, 1);
+      box("#a5644d", 21, 17, 6, 1);
+    }
+    if (wear >= 0.8) {
+      poly("#3f3637", 12, 4, 22, 4, 20, 7, 26, 10, 24, 12, 13, 10, 10, 8);
+      poly("#72655a", 16, 5, 18, 5, 16, 8, 24, 10, 20, 11, 14, 8);
+      box("#714039", 32, 18, 6, 2);
     }
     if (disabled) {
       poly("#342b30", 8, 14, 12, 12, 22, 14, 30, 18, 34, 21, 12, 21);
@@ -113,68 +126,141 @@
     }
   }));
 
-  function makeTruck(cab) {
-    return makeArt(46, 58, (box, poly) => {
-      poly("#4d3e38", 0, 53, 8, 49, 38, 49, 46, 53, 43, 57, 3, 57);
-      box("#292932", 5, 47, 9, 11);
-      box("#292932", 32, 47, 9, 11);
-      box("#42434a", 7, 51, 2, 6);
-      box("#42434a", 37, 51, 2, 6);
-      poly("#333b40", 9, 26, 9, 14, 12, 6, 34, 6, 37, 14, 37, 26);
-      poly(cab, 11, 23, 11, 15, 14, 8, 32, 8, 35, 15, 35, 23);
-      box("#2f4249", 15, 10, 16, 8);
-      box("#6c8382", 16, 10, 14, 2);
-      box("#333b40", 5, 17, 5, 2);
-      box("#333b40", 36, 17, 5, 2);
-      poly("#423d3d", 2, 43, 9, 20, 37, 20, 44, 43, 41, 49, 5, 49);
-      poly("#8e8d80", 6, 30, 12, 19, 34, 19, 40, 30, 37, 34, 9, 34);
-      poly("#b7b2a1", 6, 30, 12, 19, 34, 19, 40, 30);
-      poly("#7d7e74", 9, 27, 13, 21, 33, 21, 37, 27);
-      for (const [y, color] of [[30, "#715f54"], [34, "#8c7869"], [38, "#665e57"]]) {
-        box("#44464a", 4, y, 38, 5);
-        box(color, 5, y, 36, 3);
-        box("#b4a18c", 6, y, 34, 1);
+  function makeTruck(cab, roof) {
+    return makeArt(62, 76, (box, poly) => {
+      poly("#3d3737", 0, 69, 14, 61, 49, 61, 62, 69, 57, 75, 4, 75);
+      box("#33353b", 5, 41, 8, 18);
+      box("#33353b", 49, 41, 8, 18);
+      box("#23262c", 5, 56, 12, 19);
+      box("#23262c", 45, 56, 12, 19);
+      box("#4c4a4b", 7, 65, 3, 8);
+      box("#4c4a4b", 52, 65, 3, 8);
+      poly("#343c41", 10, 31, 10, 13, 15, 3, 47, 3, 52, 13, 52, 31);
+      poly(cab, 12, 28, 12, 14, 17, 6, 45, 6, 50, 14, 50, 28);
+      poly(roof, 16, 8, 20, 5, 44, 5, 48, 10, 14, 10);
+      box("#2b3c43", 17, 12, 28, 11);
+      box("#708483", 18, 13, 26, 2);
+      box(cab, 30, 12, 2, 11);
+      box("#343c41", 5, 17, 7, 3);
+      box("#343c41", 50, 17, 7, 3);
+      poly("#363d41", 2, 57, 8, 29, 54, 29, 60, 57, 60, 65, 2, 65);
+      poly("#838984", 7, 48, 14, 24, 48, 24, 55, 48);
+      poly("#a6ada2", 8, 44, 15, 24, 46, 24, 49, 32, 13, 32);
+      for (const [y, inset] of [[44, 7], [50, 6], [56, 5]]) {
+        const span = 62 - inset * 2;
+        box("#353a40", inset, y, span, 6);
+        box("#6f7878", inset + 1, y + 1, span - 2, 3);
+        box("#aeb0a4", inset + 1, y, span - 2, 1);
+        box("#7d6044", inset + 6, y + 4, 7, 2);
+        box("#7d6044", 49 - inset, y + 4, 7, 2);
       }
-      box("#75746b", 12, 25, 2, 17);
-      box("#75746b", 32, 25, 2, 17);
-      box("#a6a296", 12, 26, 1, 16);
-      box("#a6a296", 32, 26, 1, 16);
-      box("#384147", 3, 43, 40, 8);
-      box(cab, 3, 43, 40, 2);
-      box("#812f32", 6, 46, 8, 3);
-      box("#812f32", 32, 46, 8, 3);
-      box("#ec6249", 6, 46, 4, 2);
-      box("#ec6249", 36, 46, 4, 2);
-      box("#d2b88a", 19, 46, 8, 3);
+      poly("#786444", 19, 24, 22, 24, 18, 61, 15, 61);
+      poly("#786444", 41, 24, 44, 24, 47, 61, 44, 61);
+      poly("#b99d65", 19, 24, 20, 24, 16, 60, 15, 60);
+      poly("#b99d65", 41, 24, 42, 24, 45, 60, 44, 60);
+      box("#30363c", 1, 62, 60, 7);
+      box("#9a7954", 2, 62, 58, 2);
+      box("#923e37", 5, 64, 11, 4);
+      box("#923e37", 46, 64, 11, 4);
+      box("#f18a60", 5, 64, 6, 2);
+      box("#f18a60", 51, 64, 6, 2);
+      box("#cabe93", 26, 64, 10, 3);
+      box("#738082", 2, 68, 58, 2);
     });
   }
 
-  const truckSprites = [makeTruck("#657d72"), makeTruck("#a9955d")];
+  const truckSprites = [makeTruck("#546f65", "#8aa091"), makeTruck("#9b8453", "#c6ac74")];
 
-  function makeTraffic(body, highlight, roof) {
-    return makeArt(38, 23, (box, poly) => {
-      poly("#2d292b", 0, 20, 7, 17, 31, 17, 38, 20, 34, 22, 4, 22);
-      box("#292831", 4, 16, 5, 6);
-      box("#292831", 29, 16, 5, 6);
-      poly("#343944", 1, 13, 7, 10, 10, roof + 2, 14, roof, 24, roof, 28, roof + 2,
-        31, 10, 37, 13, 37, 19, 33, 21, 5, 21, 1, 19);
-      poly(body, 3, 14, 8, 11, 12, roof + 2, 26, roof + 2, 30, 11, 35, 14, 35, 18, 32, 19, 6, 19, 3, 18);
-      poly("#35474d", 13, roof + 4, 25, roof + 4, 28, 11, 10, 11);
-      box("#677675", 14, roof + 4, 10, 1);
-      box(highlight, 7, 12, 24, 2);
-      box("#434348", 5, 16, 28, 3);
-      box("#d76952", 5, 15, 5, 2);
-      box("#d76952", 28, 15, 5, 2);
-      box("#c2b694", 16, 16, 6, 2);
-    });
-  }
+  const compact = makeArt(48, 35, (box, poly) => {
+    poly("#373339", 1, 31, 8, 28, 40, 28, 47, 31, 44, 34, 4, 34);
+    box("#26282e", 4, 25, 8, 9);
+    box("#26282e", 36, 25, 8, 9);
+    poly("#354449", 2, 22, 6, 16, 9, 7, 16, 3, 32, 3, 39, 7, 42, 16, 46, 22, 46, 29, 41, 32, 7, 32, 2, 29);
+    poly("#78968a", 4, 23, 8, 17, 12, 8, 17, 5, 31, 5, 36, 8, 40, 17, 44, 23, 42, 29, 6, 29);
+    poly("#a0b2a2", 13, 8, 17, 5, 31, 5, 36, 8);
+    poly("#314952", 13, 9, 35, 9, 38, 19, 10, 19);
+    box("#667d7b", 15, 10, 18, 2);
+    box("#839f8e", 9, 20, 30, 5);
+    box("#414e50", 8, 27, 32, 4);
+    box("#8f453d", 5, 22, 7, 5);
+    box("#8f453d", 36, 22, 7, 5);
+    box("#e38362", 6, 22, 5, 2);
+    box("#e38362", 37, 22, 5, 2);
+    box("#d8cbb0", 20, 25, 8, 3);
+    box("#768784", 7, 30, 34, 1);
+  });
+
+  const sedan = makeArt(54, 36, (box, poly) => {
+    poly("#383337", 0, 31, 9, 27, 45, 27, 54, 31, 51, 35, 3, 35);
+    box("#25262c", 4, 26, 9, 10);
+    box("#25262c", 41, 26, 9, 10);
+    poly("#3a403f", 1, 22, 8, 18, 13, 9, 19, 5, 35, 5, 41, 9, 46, 18, 53, 22, 53, 30, 48, 33, 6, 33, 1, 30);
+    poly("#9e8659", 3, 23, 9, 20, 16, 10, 21, 7, 33, 7, 38, 10, 45, 20, 51, 23, 50, 29, 4, 29);
+    poly("#c6ae7b", 15, 11, 20, 7, 34, 7, 39, 11);
+    poly("#32464e", 17, 12, 37, 12, 43, 19, 11, 19);
+    box("#6c7b76", 18, 12, 18, 2);
+    poly("#b49e75", 10, 20, 44, 20, 50, 24, 4, 24);
+    box("#4b4d48", 5, 29, 44, 3);
+    box("#6c7166", 6, 29, 42, 1);
+    box("#943d37", 5, 24, 10, 4);
+    box("#943d37", 39, 24, 10, 4);
+    box("#ed9a65", 5, 24, 7, 2);
+    box("#ed9a65", 42, 24, 7, 2);
+    box("#e2d4b8", 22, 25, 10, 3);
+  });
+
+  const pickup = makeArt(54, 40, (box, poly) => {
+    poly("#362f37", 0, 34, 8, 30, 46, 30, 54, 34, 50, 39, 4, 39);
+    box("#262832", 4, 29, 9, 10);
+    box("#262832", 41, 29, 9, 10);
+    poly("#45444f", 5, 25, 9, 8, 15, 3, 39, 3, 45, 8, 49, 25);
+    poly("#8b8295", 8, 23, 12, 8, 17, 5, 37, 5, 42, 8, 46, 23);
+    poly("#a99da7", 11, 10, 17, 5, 37, 5, 43, 10);
+    poly("#34424d", 15, 11, 39, 11, 42, 20, 12, 20);
+    box("#646f79", 16, 11, 22, 2);
+    poly("#5f596a", 2, 28, 7, 19, 47, 19, 52, 28, 52, 35, 2, 35);
+    poly("#292e38", 8, 27, 11, 21, 43, 21, 46, 27);
+    poly("#81798a", 8, 27, 11, 21, 13, 21, 10, 27);
+    poly("#81798a", 44, 27, 41, 21, 43, 21, 46, 27);
+    box("#88808d", 5, 28, 44, 7);
+    box("#aaa2ad", 5, 28, 44, 1);
+    box("#3b4050", 23, 30, 8, 2);
+    box("#8d3e3f", 4, 28, 6, 6);
+    box("#8d3e3f", 44, 28, 6, 6);
+    box("#e38465", 4, 29, 4, 2);
+    box("#e38465", 46, 29, 4, 2);
+    box("#464955", 5, 35, 44, 2);
+    box("#d1c7af", 23, 34, 8, 2);
+  });
+
+  const van = makeArt(54, 48, (box, poly) => {
+    poly("#373238", 0, 43, 8, 39, 46, 39, 54, 43, 51, 47, 3, 47);
+    box("#272830", 4, 37, 9, 10);
+    box("#272830", 41, 37, 9, 10);
+    poly("#47443e", 2, 24, 5, 9, 11, 4, 43, 4, 49, 9, 52, 24, 52, 40, 48, 44, 6, 44, 2, 40);
+    poly("#a37b63", 4, 24, 8, 11, 13, 6, 41, 6, 46, 11, 50, 24, 50, 38, 4, 38);
+    poly("#c3a78a", 8, 12, 13, 6, 41, 6, 46, 12, 48, 19, 6, 19);
+    poly("#354650", 9, 20, 45, 20, 47, 31, 7, 31);
+    box("#6a7c7b", 11, 21, 30, 2);
+    box("#9c725e", 26, 19, 2, 20);
+    box("#c1a684", 5, 33, 44, 3);
+    box("#574b47", 24, 32, 6, 2);
+    box("#96453d", 5, 31, 5, 9);
+    box("#96453d", 44, 31, 5, 9);
+    box("#e88c65", 6, 32, 3, 3);
+    box("#e88c65", 45, 32, 3, 3);
+    box("#3b4548", 4, 40, 46, 3);
+    box("#6f7674", 5, 40, 44, 1);
+    box("#ddd1ac", 22, 38, 10, 3);
+  });
 
   const trafficSprites = [
-    makeTraffic("#648783", "#99ada0", 2),
-    makeTraffic("#a98b56", "#ccbb8d", 1),
-    makeTraffic("#76778e", "#a3a6af", 4),
-    makeTraffic("#ac7664", "#cbb193", 3),
+    { art: compact, bumperRow: 30, size: 0.92 },
+    { art: sedan, bumperRow: 30, size: 1 },
+    { art: pickup, bumperRow: 36, size: 1.02 },
+    { art: van, bumperRow: 41, size: 1.03 },
   ];
+  const trafficArtScale = coupe.width * followDistance / (focalLength * vehicles.player.width);
 
   const boostIcon = makeArt(17, 22, (box, poly) => {
     box("#535c55", 2, 19, 13, 2);
@@ -775,6 +861,27 @@
     return { left, top, w, h: base - top };
   }
 
+  function trafficBounds(center, rear, x, widthMeters, art, bumperRow, passed) {
+    const span = center.scale * widthMeters * trafficArtScale;
+    const tall = span * art.height / art.width;
+    const centerX = center.x + x * center.scale;
+    const rearX = rear.x + x * rear.scale;
+    // Let long vehicles remain visible alongside after their rear bumper leaves the screen.
+    const rearWeight = Math.max(0, Math.min(1, (height + 14 - rear.y) / 32));
+    const drawX = centerX + (rearX - centerX) * rearWeight;
+    const alongsideBottom = height - Math.max(0, Math.min(16, 68 - tall));
+    const departure = (tall + height - alongsideBottom) * passed ** 2;
+    const drawY = Math.min(rear.y, alongsideBottom - tall * (1 - bumperRow / art.height)) + departure;
+    const left = Math.round(drawX - span / 2);
+    const h = Math.round(tall);
+    return {
+      left,
+      top: Math.round(drawY) - Math.round(h * bumperRow / art.height),
+      w: Math.round(drawX + span / 2) - left,
+      h
+    };
+  }
+
   function drawWires(context, camera, project, poleBounds) {
     const first = camera.z + near;
     const last = camera.z + viewDistance;
@@ -826,13 +933,16 @@
   function drawTargetEffects(context, state, x, top, w, h) {
     const { boss, elapsed } = state;
     const unit = Math.max(0.7, w / 30);
-    if (boss.hp <= 1) {
+    if (boss.hp < encounter.health && boss.hp <= Math.max(1, Math.floor(encounter.health * 0.4))) {
+      const heavy = boss.hp <= 1;
+      const count = heavy ? 6 : 2;
+      const rise = boss.disabled ? 30 : heavy ? 25 : 11;
       const smokeColors = ["#493e3a", "#61534a", "#75685a", "#968575"];
-      for (let index = 3; index >= 0; index--) {
-        const phase = ((elapsed * 2.8 + index / 4) % 1);
-        const y = top + h * 0.34 - (3 + phase * (boss.disabled ? 27 : 18)) * unit;
+      for (let index = count - 1; index >= 0; index--) {
+        const phase = (elapsed * 2.8 + index / count) % 1;
+        const y = top + h * 0.34 - (3 + phase * rise) * unit;
         const dx = (5 + phase * 14 + Math.sin(elapsed * 6 + index) * 2) * unit;
-        const size = (3 + phase * 9) * unit;
+        const size = (heavy ? 4 + phase * 10 : 2 + phase * 4) * unit;
         rectangle(context, smokeColors[Math.floor(phase * 4)], x + dx - size / 2, y, size, size * 0.58);
         rectangle(context, smokeColors[Math.floor(phase * 4)], x + dx - size * 0.3, y - size * 0.22, size * 0.56, size * 0.24);
       }
@@ -844,7 +954,7 @@
   }
 
   function drawContactSparks(context, boss, camera, project) {
-    if (boss.hitFlash <= 0.26 || boss.contactZ - camera.z < near) return;
+    if (boss.hitFlash <= 0.26 || boss.contactZ - camera.z < near) return false;
     const point = project(boss.contactZ);
     const x = point.x + boss.contactX * point.scale;
     const spread = (0.55 - boss.hitFlash) / 0.29;
@@ -855,6 +965,7 @@
       const color = ["#fff2b5", "#ffc86a", "#ee7a52"][index % 3];
       rectangle(context, color, x + dx, point.y + dy, 3 - spread, 1 + (index % 3 === 0));
     }
+    return true;
   }
 
   function drawWorld(context, state, camera, project, poleBounds) {
@@ -862,12 +973,21 @@
     const last = camera.z + viewDistance;
     const onScreen = ({ z }) => z >= first && z <= last;
     const objects = roadside.filter(onScreen);
-    const vehicleArtScale = 1.18;
+    function addTraffic(vehicle, dimensions, art, bumperRow, size) {
+      if (!onScreen(vehicle)) return;
+      const z = vehicle.z - dimensions.length / 2;
+      const passed = Math.max(0, (state.player.z - vehicle.z) / (followDistance - near));
+      const bounds = trafficBounds(project(vehicle.z), project(Math.max(first, z)),
+        vehicle.x, dimensions.width * size, art, bumperRow, passed);
+      objects.push({ z, art, bounds });
+    }
+
     state.trucks.forEach((truck, index) => {
-      if (onScreen(truck)) objects.push({ ...truck, art: truckSprites[index], meters: vehicles.truck.width * vehicleArtScale });
+      addTraffic(truck, vehicles.truck, truckSprites[index], 69, 1);
     });
     for (const car of state.traffic) {
-      if (onScreen(car)) objects.push({ ...car, art: trafficSprites[car.style], meters: vehicles.traffic.width * vehicleArtScale });
+      const { art, bumperRow, size } = trafficSprites[car.style];
+      addTraffic(car, vehicles.traffic, art, bumperRow, size);
     }
     if (onScreen(state.target)) {
       const damage = encounter.health - state.boss.hp;
@@ -879,8 +999,8 @@
     }
 
     objects.sort((a, b) => b.z - a.z);
-    for (const { z, x, meters, art, target, smooth } of objects) {
-      const { left, top, w, h } = art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, target);
+    for (const { z, x, meters, art, target, smooth, bounds } of objects) {
+      const { left, top, w, h } = bounds ?? (art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, target));
       if (w < 1 || h < 1 || left + w < 0 || left > width) continue;
       if (smooth) context.imageSmoothingEnabled = true;
       context.drawImage(art, left, top, w, h);
@@ -917,9 +1037,43 @@
     }
   }
 
-  function drawPlayerBody(context, front) {
+  function drawPlayerBody(context, layer, state, front) {
     // The first row of the native sprite is the front bumper.
-    context.drawImage(coupe, Math.round(front.x - coupe.width / 2), Math.round(front.y));
+    const x = Math.round(front.x - coupe.width / 2);
+    const y = Math.round(front.y);
+    if (!layer) {
+      context.drawImage(coupe, x, y);
+      return;
+    }
+
+    // Composite the rigid sprite above the pixel grid for subpixel vertical motion.
+    const amplitude = state.mode === "running" ? Math.min(1, state.player.speed / 18) / 3 : 0;
+    const vibration = Math.sin(state.elapsed * 2 * Math.PI * 3) * amplitude;
+    layer.style.left = `${100 * x / width}%`;
+    layer.style.top = `${100 * y / height}%`;
+    layer.style.translate = `0 ${100 * vibration / coupe.height}%`;
+  }
+
+  function createForeground(canvas) {
+    if (!canvas.parentElement) return null;
+
+    const player = document.createElement("canvas");
+    player.className = "player-layer";
+    player.width = coupe.width;
+    player.height = coupe.height;
+    player.style.width = `${100 * player.width / width}%`;
+    player.style.height = `${100 * player.height / height}%`;
+    player.setAttribute("aria-hidden", "true");
+    player.getContext("2d").drawImage(coupe, 0, 0);
+
+    const sparks = document.createElement("canvas");
+    sparks.className = "spark-layer";
+    sparks.width = width;
+    sparks.height = height;
+    sparks.hidden = true;
+    sparks.setAttribute("aria-hidden", "true");
+    canvas.after(player, sparks);
+    return { player, sparks, sparkContext: sparks.getContext("2d") };
   }
 
   function interpolateRenderState(state, previous, fraction) {
@@ -942,6 +1096,7 @@
   function create(canvas) {
     const context = canvas.getContext("2d", { alpha: false });
     context.imageSmoothingEnabled = false;
+    const foreground = createForeground(canvas);
 
     function draw(current, previous, fraction) {
       const state = previous ? interpolateRenderState(current, previous, fraction) : current;
@@ -976,8 +1131,14 @@
       drawPlayerEffects(context, state, x, point.y);
       const front = project(player.z + vehicles.player.length / 2);
       front.x += player.x * front.scale;
-      drawPlayerBody(context, front);
-      drawContactSparks(context, state.boss, camera, project);
+      drawPlayerBody(context, foreground?.player, state, front);
+      if (foreground) {
+        const { sparks, sparkContext } = foreground;
+        if (!sparks.hidden) sparkContext.clearRect(0, 0, width, height);
+        sparks.hidden = !drawContactSparks(sparkContext, state.boss, camera, project);
+      } else {
+        drawContactSparks(context, state.boss, camera, project);
+      }
     }
 
     return { draw };

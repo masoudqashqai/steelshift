@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.5
+
+- Added subtle subpixel vibration to the rigid S-91 GT sprite.
+- Redrew the traffic fleet and slab trucks, calibrated their scale at equal depth, and aligned their rear bumpers with the collision footprint.
+- Expanded the boss encounter to five hits and 35 seconds, with progressive damage and a separate best-time record.
+- Extended the far end of the road to cover the full encounter after a last-moment engagement.
+
 ## V1.4.1
 
 - Anchored the rigid S-91 GT sprite at its projected front bumper and removed body vibration.

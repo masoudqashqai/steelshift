@@ -92,6 +92,15 @@ canvas {
 
 canvas:focus { outline: none; }
 
+.player-layer, .spark-layer {
+  position: absolute;
+  pointer-events: none;
+}
+
+.player-layer { will-change: translate; }
+.spark-layer { inset: 0; }
+.spark-layer[hidden] { display: none; }
+
 .hud {
   position: absolute;
   inset: 0 0 auto;
@@ -164,7 +173,8 @@ canvas:focus { outline: none; }
 
 .health-bar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: max(2px, 0.65cqw);
 }
 
