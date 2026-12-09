@@ -1,0 +1,549 @@
+(() => {
+  "use strict";
+
+  const game = window.Steelshift;
+  const { width, height, roadHalfWidth, segmentLength, segments, length, vehicles } = game.config;
+  const horizon = 104;
+  const focalLength = 154;
+  const cameraHeight = 4.8;
+  const followDistance = 7.5;
+  const near = 4;
+  const viewDistance = 760;
+  const curvatureScale = 0.0025;
+
+  const profile = [];
+  let center = 0;
+  let heading = 0;
+  for (const segment of segments) {
+    const curvature = segment.curve * curvatureScale;
+    profile.push({ z: segment.z, center, heading, curvature });
+    center += heading * segmentLength + curvature * segmentLength ** 2 / 2;
+    heading += curvature * segmentLength;
+  }
+
+  function sampleRoad(z) {
+    if (z < 0) return { center: 0, heading: 0 };
+    if (z >= length) return { center: center + heading * (z - length), heading };
+    const section = profile[Math.min(profile.length - 1, Math.floor(z / segmentLength))];
+    const distance = z - section.z;
+    return {
+      center: section.center + section.heading * distance + section.curvature * distance ** 2 / 2,
+      heading: section.heading + section.curvature * distance
+    };
+  }
+
+  function polygon(context, color, ...points) {
+    context.fillStyle = color;
+    context.beginPath();
+    context.moveTo(Math.round(points[0]), Math.round(points[1]));
+    for (let i = 2; i < points.length; i += 2) {
+      context.lineTo(Math.round(points[i]), Math.round(points[i + 1]));
+    }
+    context.closePath();
+    context.fill();
+  }
+
+  function rectangle(context, color, x, y, w, h) {
+    context.fillStyle = color;
+    context.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function makeArt(w, h, draw) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const context = canvas.getContext("2d");
+    draw((...args) => rectangle(context, ...args), (...args) => polygon(context, ...args));
+    return canvas;
+  }
+
+  const coupe = makeArt(64, 34, (box, poly) => {
+    poly("#2b2828", 1, 29, 9, 25, 55, 25, 63, 29, 62, 33, 2, 33);
+    box("#221f24", 5, 23, 9, 11);
+    box("#221f24", 50, 23, 9, 11);
+    poly("#2b3340", 2, 15, 11, 12, 17, 3, 21, 1, 43, 1, 47, 3, 53, 12, 62, 15, 62, 27, 57, 31, 7, 31, 2, 27);
+    poly("#929c9d", 4, 16, 13, 12, 19, 3, 45, 3, 51, 12, 60, 16, 60, 27, 56, 29, 8, 29, 4, 27);
+    poly("#d0d2c8", 16, 6, 19, 3, 45, 3, 48, 6);
+    poly("#263c4b", 19, 6, 45, 6, 49, 13, 15, 13);
+    poly("#405667", 19, 7, 45, 7, 47, 10, 17, 10);
+    box("#6b7b81", 20, 7, 18, 1);
+    poly("#b9bfba", 14, 13, 50, 13, 57, 16, 7, 16);
+    box("#1d5357", 4, 16, 56, 4);
+    box("#2b7774", 6, 16, 52, 1);
+    box("#202a34", 6, 20, 52, 7);
+    box("#434d56", 7, 27, 50, 3);
+    box("#747d7d", 7, 27, 50, 1);
+    box("#c9c4a4", 28, 22, 8, 4);
+    box("#777264", 30, 23, 4, 1);
+    for (const x of [8, 12, 16, 46, 50, 54]) {
+      box("#ab3539", x, 20, 2, 6);
+      box("#ed6650", x, 21, 2, 3);
+    }
+    box("#252732", 47, 30, 7, 2);
+    box("#878a84", 49, 30, 4, 1);
+  });
+
+  const targetCar = makeArt(42, 23, (box, poly) => {
+    poly("#2b2729", 0, 20, 7, 17, 35, 17, 42, 20, 38, 22, 4, 22);
+    box("#292329", 4, 16, 6, 7);
+    box("#292329", 32, 16, 6, 7);
+    poly("#5b3739", 1, 13, 8, 10, 12, 3, 16, 1, 28, 1, 32, 3, 35, 10, 41, 13, 41, 19, 37, 21, 5, 21, 1, 19);
+    poly("#c9663a", 3, 13, 9, 10, 14, 3, 30, 3, 34, 10, 39, 13, 39, 18, 36, 20, 6, 20, 3, 18);
+    poly("#263b43", 14, 5, 30, 5, 33, 11, 10, 11);
+    box("#53716f", 15, 5, 14, 2);
+    box("#ed9f52", 8, 12, 27, 2);
+    box("#362630", 5, 14, 32, 4);
+    box("#f85f4e", 6, 15, 9, 2);
+    box("#f85f4e", 27, 15, 9, 2);
+    box("#d9b789", 18, 15, 6, 3);
+  });
+
+  function makeTruck(cab) {
+    return makeArt(46, 58, (box, poly) => {
+      poly("#4d3e38", 0, 53, 8, 49, 38, 49, 46, 53, 43, 57, 3, 57);
+      box("#292932", 5, 47, 9, 11);
+      box("#292932", 32, 47, 9, 11);
+      box("#42434a", 7, 51, 2, 6);
+      box("#42434a", 37, 51, 2, 6);
+      poly("#333b40", 9, 26, 9, 14, 12, 6, 34, 6, 37, 14, 37, 26);
+      poly(cab, 11, 23, 11, 15, 14, 8, 32, 8, 35, 15, 35, 23);
+      box("#2f4249", 15, 10, 16, 8);
+      box("#6c8382", 16, 10, 14, 2);
+      box("#333b40", 5, 17, 5, 2);
+      box("#333b40", 36, 17, 5, 2);
+      poly("#423d3d", 2, 43, 9, 20, 37, 20, 44, 43, 41, 49, 5, 49);
+      poly("#8e8d80", 6, 30, 12, 19, 34, 19, 40, 30, 37, 34, 9, 34);
+      poly("#b7b2a1", 6, 30, 12, 19, 34, 19, 40, 30);
+      poly("#7d7e74", 9, 27, 13, 21, 33, 21, 37, 27);
+      for (const [y, color] of [[30, "#715f54"], [34, "#8c7869"], [38, "#665e57"]]) {
+        box("#44464a", 4, y, 38, 5);
+        box(color, 5, y, 36, 3);
+        box("#b4a18c", 6, y, 34, 1);
+      }
+      box("#75746b", 12, 25, 2, 17);
+      box("#75746b", 32, 25, 2, 17);
+      box("#a6a296", 12, 26, 1, 16);
+      box("#a6a296", 32, 26, 1, 16);
+      box("#384147", 3, 43, 40, 8);
+      box(cab, 3, 43, 40, 2);
+      box("#812f32", 6, 46, 8, 3);
+      box("#812f32", 32, 46, 8, 3);
+      box("#ec6249", 6, 46, 4, 2);
+      box("#ec6249", 36, 46, 4, 2);
+      box("#d2b88a", 19, 46, 8, 3);
+    });
+  }
+
+  const truckSprites = [makeTruck("#657d72"), makeTruck("#a9955d")];
+
+  const boostIcon = makeArt(17, 22, (box, poly) => {
+    box("#535c55", 2, 19, 13, 2);
+    box("#2d776d", 4, 17, 9, 2);
+    poly("#1b6661", 8, 0, 16, 7, 16, 11, 8, 17, 0, 11, 0, 7);
+    poly("#78eacb", 8, 2, 14, 8, 14, 10, 8, 15, 2, 10, 2, 8);
+    poly("#245759", 8, 4, 5, 10, 8, 10, 7, 14, 12, 8, 9, 8, 10, 4);
+    box("#d8f4ce", 8, 2, 2, 2);
+  });
+
+  const scrub = makeArt(15, 10, (box, poly) => {
+    box("#9b795a", 1, 8, 13, 2);
+    poly("#786e52", 1, 8, 0, 6, 4, 7, 3, 3, 7, 6, 8, 0, 10, 3, 10, 6, 15, 4, 13, 8);
+    box("#a19064", 3, 6, 3, 1);
+    box("#a19064", 8, 3, 1, 4);
+  });
+
+  const stone = makeArt(12, 6, (box, poly) => {
+    poly("#a18468", 0, 5, 2, 2, 8, 0, 12, 3, 11, 6, 2, 6);
+    poly("#c0a287", 2, 3, 7, 1, 9, 1, 10, 3);
+    box("#8e755f", 7, 4, 4, 1);
+  });
+
+  const gravel = makeArt(30, 7, (box, poly) => {
+    poly("#b99a73", 0, 5, 6, 3, 10, 4, 18, 1, 23, 3, 27, 2, 30, 5, 21, 6, 8, 6);
+    box("#c7a983", 5, 3, 4, 1);
+    box("#ccae87", 17, 1, 5, 1);
+    box("#a08264", 11, 5, 2, 1);
+    box("#a9896b", 22, 4, 2, 1);
+  });
+
+  const dryPole = makeArt(17, 39, (box) => {
+    box("#a78765", 1, 37, 15, 2);
+    box("#665848", 7, 3, 3, 36);
+    box("#a18664", 7, 5, 1, 31);
+    box("#665848", 0, 7, 17, 2);
+    box("#7e7566", 1, 5, 2, 3);
+    box("#7e7566", 13, 5, 2, 3);
+  });
+
+  const slabStack = makeArt(61, 29, (box, poly) => {
+    poly("#81664e", 0, 25, 7, 20, 51, 19, 61, 24, 58, 28, 0, 28);
+    box("#5c4d43", 7, 22, 43, 4);
+    for (const [x, y, color] of [[2, 20, "#736b63"], [5, 15, "#8a7a6e"], [2, 10, "#736b63"], [7, 5, "#958477"]]) {
+      poly("#b1a093", x, y, x + 7, y - 5, x + 49, y - 5, x + 54, y);
+      box(color, x, y, 54, 4);
+      box("#cdab8e", x + 2, y, 47, 1);
+      box("#514c49", x + 48, y + 1, 5, 2);
+    }
+  });
+
+  const shed = makeArt(94, 40, (box, poly) => {
+    box("#8b6c52", 0, 37, 94, 3);
+    box("#9c8973", 4, 15, 88, 23);
+    box("#817365", 48, 15, 44, 22);
+    poly("#786f69", 0, 15, 18, 3, 39, 0, 57, 11, 94, 12, 94, 16);
+    poly("#bdad91", 0, 14, 18, 3, 39, 0, 57, 11, 92, 12, 37, 12);
+    box("#6b615b", 3, 15, 90, 2);
+    box("#494d4b", 15, 20, 23, 18);
+    box("#63655b", 17, 22, 19, 3);
+    for (const x of [6, 11, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85]) {
+      box("#aa957b", x, 18, 1, 17);
+    }
+    box("#4e5e5a", 54, 22, 28, 6);
+    box("#78877c", 55, 23, 26, 2);
+  });
+
+  const gantry = makeArt(92, 64, (box, poly) => {
+    box("#997a5c", 0, 60, 92, 4);
+    box("#514c46", 7, 9, 6, 54);
+    box("#514c46", 79, 9, 6, 54);
+    box("#a88e5d", 7, 9, 3, 53);
+    box("#a88e5d", 79, 9, 3, 53);
+    box("#5d5145", 1, 5, 90, 12);
+    box("#b8a171", 1, 5, 90, 3);
+    box("#957746", 2, 14, 88, 2);
+    for (let x = 4; x < 82; x += 12) {
+      poly("#ac925e", x, 8, x + 3, 8, x + 12, 14, x + 10, 14);
+    }
+    box("#91764e", 39, 1, 17, 8);
+    box("#4d504a", 42, 2, 10, 4);
+    box("#554f46", 44, 17, 2, 23);
+    box("#554f46", 49, 17, 2, 23);
+    box("#7c6649", 36, 38, 23, 4);
+    box("#605447", 4, 60, 13, 3);
+    box("#605447", 76, 60, 13, 3);
+  });
+
+  const tank = makeArt(39, 44, (box, poly) => {
+    poly("#8b6d59", 0, 40, 4, 36, 34, 36, 39, 40, 35, 44, 3, 44);
+    poly("#82776b", 2, 8, 7, 3, 31, 3, 36, 8, 36, 39, 31, 42, 7, 42, 2, 39);
+    poly("#ac9b85", 3, 9, 7, 4, 31, 4, 35, 9, 32, 12, 7, 12);
+    box("#a69783", 7, 12, 7, 28);
+    box("#928676", 14, 13, 9, 28);
+    box("#726b61", 26, 13, 8, 27);
+    box("#615a54", 4, 30, 30, 2);
+    box("#b0a18a", 5, 32, 27, 1);
+    box("#6f6356", 17, 0, 4, 4);
+  });
+
+  const chevron = makeArt(26, 20, (box) => {
+    box("#73634e", 4, 9, 2, 11);
+    box("#73634e", 20, 9, 2, 11);
+    box("#554b41", 0, 0, 26, 12);
+    box("#dac18a", 1, 1, 24, 10);
+    for (const x of [1, 9, 17]) {
+      [5, 4, 3, 2, 3, 4, 5].forEach((offset, y) => box("#574d40", x + offset, y + 3, 3, 1));
+    }
+  });
+
+  const letters = {
+    A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], D: [6, 5, 5, 5, 6],
+    E: [7, 4, 6, 4, 7], I: [7, 2, 2, 2, 7], L: [4, 4, 4, 4, 7],
+    P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], S: [7, 4, 7, 1, 7],
+    T: [7, 2, 2, 2, 2], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2],
+  };
+
+  function pixelText(box, label, x, y, color) {
+    for (const letter of label) {
+      const rows = letters[letter] || [];
+      for (let row = 0; row < rows.length; row++) {
+        for (let column = 0; column < 3; column++) {
+          if (rows[row] & (4 >> column)) box(color, x + column, y + row, 1, 1);
+        }
+      }
+      x += 4;
+    }
+  }
+
+  function makeSign(label, color) {
+    const signWidth = label.length * 4 + 5;
+    return makeArt(signWidth, 20, (box) => {
+      box("#746853", 5, 8, 2, 12);
+      box("#746853", signWidth - 7, 8, 2, 12);
+      box("#4d4d44", 0, 0, signWidth, 12);
+      box(color, 1, 1, signWidth - 2, 10);
+      box("#bfba93", 2, 2, signWidth - 4, 1);
+      pixelText(box, label, 3, 5, "#f2dfad");
+    });
+  }
+
+  const exitGantry = makeArt(114, 38, (box, poly) => {
+    box("#a38b69", 0, 35, 7, 3);
+    box("#a38b69", 107, 35, 7, 3);
+    box("#595b58", 3, 3, 4, 33);
+    box("#595b58", 107, 3, 4, 33);
+    box("#aa9c81", 3, 4, 1, 30);
+    box("#aa9c81", 107, 4, 1, 30);
+    box("#555a55", 3, 2, 108, 6);
+    box("#a89a7e", 3, 2, 108, 1);
+    for (let x = 5; x < 107; x += 7) {
+      poly("#aaa184", x, 3, x + 2, 3, x + 7, 7, x + 5, 7);
+    }
+    box("#283e43", 43, 0, 27, 13);
+    box("#466e68", 44, 1, 25, 11);
+    box("#a6b492", 45, 2, 23, 1);
+    pixelText(box, "EXIT", 49, 5, "#f4dfaa");
+  });
+
+  const roadside = [];
+  const poles = [];
+  function place(art, x, z, meters) {
+    roadside.push({ art, x, z, meters });
+  }
+
+  const bypassSign = makeSign("BYPASS", "#527570");
+  const slabYardSign = makeSign("SLAB YARD", "#736950");
+  place(bypassSign, 10, 62, 4.8);
+  place(slabYardSign, 10.1, 777, 5.7);
+  place(shed, 31, 159, 21);
+  place(tank, 39, 210, 8.8);
+  place(tank, 51, 230, 9.5);
+  place(shed, 39, 722, 22);
+  place(gantry, 33, 1000, 25);
+  place(gantry, 37, 1270, 33);
+  place(shed, 49, 1358, 28);
+  place(tank, 31, 1517, 8.6);
+  place(tank, 43, 1532, 10);
+  place(shed, -32, 2890, 30);
+  place(tank, -19, 3038, 7);
+  place(exitGantry, 0, length, 18.2);
+  for (let z = 820; z < 1500; z += 45) {
+    place(slabStack, 17 + z % 7, z, 9.6);
+    place(slabStack, 27 + z % 9, z + 16, 11.4);
+  }
+  for (let z = 37; z < length; z += 138) {
+    place(dryPole, -14.5, z, 3.8);
+    poles.push(z);
+  }
+  for (let z = 2360; z < 2780; z += 38) place(chevron, 9.5, z, 3.5);
+
+  let seed = 91;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  for (let z = 8; z < length + 40; z += 9) {
+    for (const side of [-1, 1]) {
+      const x = side * (roadHalfWidth + 1.8 + random() * 20);
+      const art = random() < 0.62 ? scrub : stone;
+      place(art, x, z + random() * 6, 0.8 + random() * 1.5);
+      place(gravel, side * (roadHalfWidth + 2.4 + random() * 12), z + random() * 8, 1.2 + random() * 3);
+    }
+  }
+
+  function sky(context, heading, x, elapsed) {
+    const drift = Math.round(-heading * 65 - x * 0.42);
+    rectangle(context, "#789ca0", 0, 0, width, height);
+    rectangle(context, "#8ba6a2", 0, 30, width, 16);
+    rectangle(context, "#a5afa1", 0, 46, width, 15);
+    rectangle(context, "#bfb9a0", 0, 61, width, 14);
+    rectangle(context, "#d6c19b", 0, 75, width, 14);
+    rectangle(context, "#e8c89a", 0, 89, width, 16);
+
+    const sun = Math.round(252 + drift * 0.34);
+    polygon(context, "#dfc99e", sun - 10, 40, sun + 9, 40, sun + 17, 47, sun + 17, 59, sun + 9, 66, sun - 10, 66, sun - 18, 59, sun - 18, 47);
+    polygon(context, "#f7dab0", sun - 6, 43, sun + 6, 43, sun + 13, 49, sun + 13, 57, sun + 6, 63, sun - 6, 63, sun - 13, 57, sun - 13, 49);
+    rectangle(context, "#e9d1a7", sun - 30, 55, 62, 1);
+    rectangle(context, "#e2cb9f", sun - 22, 61, 58, 1);
+    rectangle(context, "#c2b9a2", 27 + drift / 2, 58, 43, 1);
+    rectangle(context, "#cabfa6", 58 + drift / 2, 61, 44, 1);
+    rectangle(context, "#dbc4a2", 193 + drift / 2, 72, 46, 1);
+    rectangle(context, "#dbc4a2", 220 + drift / 2, 74, 30, 1);
+
+    const mountain = -35 + drift;
+    polygon(context, "#ac9c90", -150, 104, -150, 88, mountain, 82, mountain + 31, 84, mountain + 52, 73,
+      mountain + 68, 72, mountain + 101, 82, mountain + 121, 82, mountain + 156, 95, mountain + 191, 91,
+      mountain + 224, 97, mountain + 280, 87, mountain + 312, 84, mountain + 344, 91, mountain + 364, 87,
+      mountain + 397, 95, 490, 88, 490, 104);
+    polygon(context, "#b5a090", -140, 104, -140, 95, mountain + 36, 90, mountain + 69, 94, mountain + 99, 87,
+      mountain + 122, 91, mountain + 157, 97, mountain + 217, 96, mountain + 249, 100, mountain + 290, 94,
+      mountain + 320, 91, mountain + 363, 98, 490, 96, 490, 104);
+
+    const mill = Math.round(203 + drift * 1.3);
+    rectangle(context, "#96867a", mill, 97, 99, 8);
+    polygon(context, "#9e8d7e", mill + 2, 97, mill + 9, 92, mill + 17, 96, mill + 24, 91,
+      mill + 33, 96, mill + 41, 91, mill + 50, 96, mill + 50, 104, mill + 2, 104);
+    rectangle(context, "#887d73", mill + 52, 89, 24, 15);
+    rectangle(context, "#a69683", mill + 54, 90, 2, 12);
+    rectangle(context, "#8a7c73", mill + 63, 72, 5, 24);
+    rectangle(context, "#8a7c73", mill + 71, 79, 4, 20);
+    rectangle(context, "#9d8b7b", mill + 62, 72, 7, 2);
+    rectangle(context, "#9d8b7b", mill + 70, 79, 6, 2);
+    rectangle(context, "#938579", mill + 81, 92, 15, 11);
+    rectangle(context, "#b09a83", mill + 82, 92, 12, 2);
+    rectangle(context, "#bdb09b", mill + 67 + Math.sin(elapsed * 0.55) * 2, 69, 10, 2);
+    rectangle(context, "#c4b39b", mill + 75 + Math.sin(elapsed * 0.43) * 4, 67, 13, 1);
+    rectangle(context, "#bcaa90", 0, horizon - 2, width, 3);
+    rectangle(context, "#bea07b", 0, horizon, width, height - horizon);
+  }
+
+  function roadStrip(context, color, a, b, offset, halfWidth) {
+    const left = offset - halfWidth;
+    const right = offset + halfWidth;
+    polygon(context, color, a.x + a.scale * left, a.y, a.x + a.scale * right, a.y,
+      b.x + b.scale * right, b.y, b.x + b.scale * left, b.y);
+  }
+
+  function drawRoad(context, camera, project) {
+    const first = camera.z + near;
+    let b = project(Math.ceil((camera.z + viewDistance) / segmentLength) * segmentLength);
+    for (let z = b.z - segmentLength; z + segmentLength > first; z -= segmentLength) {
+      const a = project(Math.max(z, first));
+      const index = Math.floor(z / segmentLength);
+      const darker = Math.floor(index / 2) % 2 !== 0;
+      if (Math.round(a.y) > Math.round(b.y)) {
+        rectangle(context, darker ? "#b99b75" : "#bea07b", 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
+        if (z >= 740 && z < 1570) {
+          roadStrip(context, darker ? "#ae8b68" : "#b39270", a, b, 31, 23.8);
+          roadStrip(context, "#9e7c5e", a, b, 10.1, 0.075);
+        }
+        roadStrip(context, "#9b795a", a, b, 0, roadHalfWidth + 0.75);
+        roadStrip(context, darker ? "#454851" : "#4b4d55", a, b, 0, roadHalfWidth);
+        for (const side of [-1, 1]) {
+          roadStrip(context, darker ? "#474a52" : "#4d4f56", a, b, side * 3.0, 1.1);
+          roadStrip(context, "#bab6a0", a, b, side * (roadHalfWidth - 0.26), 0.068);
+        }
+      }
+      const dashStart = Math.max(a.z, z + 3);
+      const dashEnd = z + 11;
+      if (dashEnd > dashStart) {
+        roadStrip(context, "#d8c486", project(dashStart), project(dashEnd), 0, 0.079);
+      }
+      b = a;
+    }
+  }
+
+  function drawFinishLine(context, camera, project) {
+    if (length - 1 < camera.z + near || length > camera.z + viewDistance) return;
+    const nearLine = project(length - 1);
+    const halfway = project(length);
+    const farLine = project(length + 1);
+    const size = roadHalfWidth / 6;
+    for (let lane = -6; lane < 6; lane++) {
+      const offset = (lane + 0.5) * size;
+      const nearColor = lane % 2 ? "#d8c8a9" : "#343942";
+      const farColor = lane % 2 ? "#343942" : "#d8c8a9";
+      roadStrip(context, nearColor, nearLine, halfway, offset, size / 2);
+      roadStrip(context, farColor, halfway, farLine, offset, size / 2);
+    }
+  }
+
+  function drawWires(context, camera, project) {
+    const first = camera.z + near;
+    const last = camera.z + viewDistance;
+    context.strokeStyle = "#8f7d64";
+    context.lineWidth = 0.65;
+    for (let i = 1; i < poles.length; i++) {
+      const start = poles[i - 1];
+      const end = poles[i];
+      if (end < first || start > last) continue;
+      context.beginPath();
+      for (let n = 0; n <= 10; n++) {
+        const t = n / 10;
+        const z = start + (end - start) * t;
+        if (z < first) continue;
+        const point = project(z);
+        const sag = 4 * t * (1 - t) * 1.4;
+        context.lineTo(Math.round(point.x - 14.5 * point.scale), Math.round(point.y - (7.15 - sag) * point.scale));
+      }
+      context.stroke();
+    }
+  }
+
+  function drawWorld(context, state, camera, project) {
+    const first = camera.z + near;
+    const last = camera.z + viewDistance;
+    const onScreen = ({ z }) => z >= first && z <= last;
+    const objects = roadside.filter(onScreen);
+    const vehicleArtScale = 1.18;
+    state.trucks.forEach((truck, index) => {
+      if (onScreen(truck)) objects.push({ ...truck, art: truckSprites[index], meters: vehicles.truck.width * vehicleArtScale });
+    });
+    if (onScreen(state.target)) objects.push({ ...state.target, art: targetCar, meters: vehicles.target.width * vehicleArtScale, marker: true });
+    const boost = state.boost;
+    if (boost && !boost.collected && onScreen(boost)) {
+      objects.push({ ...boost, art: boostIcon, meters: 1.65 });
+    }
+
+    objects.sort((a, b) => b.z - a.z);
+    for (const { z, x, meters, art, marker } of objects) {
+      const point = project(z);
+      const w = Math.round(point.scale * meters);
+      const h = Math.round(w * art.height / art.width);
+      const centerX = Math.round(point.x + x * point.scale);
+      if (w < 1 || h < 1 || centerX + w / 2 < 0 || centerX - w / 2 > width) continue;
+      const top = Math.round(point.y - h);
+      context.drawImage(art, Math.round(centerX - w / 2), top, w, h);
+      if (marker && z - state.player.z < 240) {
+        polygon(context, "#713c37", centerX - 5, top - 8, centerX + 5, top - 8, centerX, top - 2);
+        polygon(context, "#f2bd72", centerX - 3, top - 7, centerX + 3, top - 7, centerX, top - 4);
+      }
+    }
+  }
+
+  function drawPlayer(context, state, x, y) {
+    const { player } = state;
+    if (player.offRoad && player.speed > 5) {
+      const side = Math.sign(player.x);
+      for (let i = 0; i < 9; i++) {
+        const phase = (state.elapsed * 2.8 + i / 9) % 1;
+        const sand = i % 2 ? "#c6a37a" : "#9f805e";
+        rectangle(context, sand, x + side * (19 + phase * i * 2.2), y + 6 + phase * 15, 2 + i % 3, 1 + phase * 3);
+      }
+    }
+    if (state.boostTime > 0) {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const phase = (state.elapsed * 9 + i / 3) % 1;
+          rectangle(context, i % 2 ? "#76cdb5" : "#95dbbe", x + side * (18 + i * 5), y + 7 + phase * 16, 1, 3 + phase * 4);
+        }
+      }
+    }
+    context.drawImage(coupe, Math.round(x - coupe.width / 2), Math.round(y - 23));
+  }
+
+  function create(canvas) {
+    const context = canvas.getContext("2d", { alpha: false });
+    context.imageSmoothingEnabled = false;
+
+    function draw(state) {
+      const { player } = state;
+      const roadAtPlayer = sampleRoad(player.z);
+      const contact = player.hitTimer > 0 ? Math.sin(state.elapsed * 70) * Math.min(0.13, player.hitTimer * 0.3) : 0;
+      const camera = {
+        z: player.z - followDistance,
+        center: roadAtPlayer.center - roadAtPlayer.heading * followDistance + player.x * 0.78 + contact,
+        heading: roadAtPlayer.heading
+      };
+      function project(z) {
+        const depth = z - camera.z;
+        const scale = focalLength / depth;
+        const tilt = sampleRoad(z).center - camera.center - camera.heading * depth;
+        return { z, scale, x: width / 2 + tilt * scale, y: horizon + cameraHeight * scale };
+      }
+
+      sky(context, camera.heading, player.x, state.elapsed);
+      drawRoad(context, camera, project);
+      drawFinishLine(context, camera, project);
+      drawWires(context, camera, project);
+      drawWorld(context, state, camera, project);
+      const point = project(player.z);
+      const x = point.x + player.x * point.scale;
+      drawPlayer(context, state, x, point.y);
+    }
+
+    return { draw };
+  }
+
+  game.renderer = { create };
+})();

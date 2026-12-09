@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171d1d">
+  <title>Steelshift V1 · Slab Yard Bypass</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="input.js" defer></script>
+  <script src="simulation.js" defer></script>
+  <script src="renderer.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <main class="cabinet">
+    <header class="masthead">
+      <h1>Steelshift<span class="version">V1</span></h1>
+      <div class="stage">
+        <p>Slab Yard Bypass</p>
+        <p>Khuzestan</p>
+      </div>
+    </header>
+
+    <section class="screen" aria-label="Slab Yard Bypass pursuit">
+      <canvas id="game" width="320" height="240" tabindex="-1" aria-label="Rear view of the S-91 GT on Slab Yard Bypass">A browser with Canvas 2D support is required to play Steelshift.</canvas>
+
+      <div class="hud">
+        <div class="hud-cell hud-speed">
+          <span class="hud-label" id="speed-label">Speed</span>
+          <div class="reading"><span id="speed">0</span><span class="unit">MPH</span></div>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Gap</span>
+          <div class="reading"><span id="gap">710</span><span class="unit">m</span></div>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Target to exit</span>
+          <div class="reading"><span id="exit">2590</span><span class="unit">m</span></div>
+        </div>
+        <div class="hud-cell hud-hold">
+          <div class="hold-label"><label class="hud-label" for="hold">Pursuit</label><span id="hold-reading">0.0 / 3 s</span></div>
+          <progress id="hold" max="3" value="0">0 of 3 seconds</progress>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <h2 id="panel-title" aria-live="polite">Pursuit ready</h2>
+          <p id="panel-copy">Pass two slab trucks. Stay close behind the target for 3 seconds.</p>
+          <button id="action" type="button" aria-keyshortcuts="Space"><span id="action-label">Start chase</span><kbd id="action-key">Space</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls" aria-label="Game controls">
+      <span class="driving-controls"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><span class="or">or</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="control-label">Drive</span></span>
+      <span class="controls-actions"><span class="start-control"><kbd>Space</kbd><span class="control-label">Start / retry</span></span><button id="pause" class="pause-button" type="button" aria-keyshortcuts="Escape" disabled><kbd>Esc</kbd><span class="control-label" id="pause-label">Pause</span></button></span>
+    </footer>
+  </main>
+</body>
+</html>
