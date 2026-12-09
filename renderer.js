@@ -271,6 +271,29 @@
     box("#d8f4ce", 8, 2, 2, 2);
   });
 
+  const datePalm = makeArt(50, 82, (box, poly) => {
+    poly("#a88b67", 12, 78, 28, 73, 42, 75, 50, 79, 45, 81, 13, 81);
+    poly("#5d5140", 22, 79, 24, 66, 24, 47, 21, 29, 21, 20, 27, 21,
+      27, 32, 30, 48, 30, 68, 32, 79);
+    poly("#9d8057", 23, 77, 25, 65, 25, 47, 22, 29, 23, 23, 25, 25,
+      25, 33, 28, 49, 28, 67, 29, 77);
+    for (const [x, y] of [[22, 33], [23, 42], [25, 51], [25, 60], [24, 70]]) {
+      box("#756047", x, y, 4, 2);
+      box("#b2966b", x + 1, y + 2, 3, 1);
+    }
+
+    poly("#41574b", 24, 24, 13, 17, 7, 17, 2, 21, 0, 29, 6, 24, 11, 23, 19, 27);
+    poly("#4c6551", 25, 22, 16, 11, 9, 8, 3, 9, 7, 13, 13, 14, 20, 23);
+    poly("#637550", 25, 22, 20, 7, 15, 2, 11, 1, 15, 6, 17, 11, 21, 24);
+    poly("#536a50", 24, 22, 26, 10, 32, 3, 39, 0, 35, 7, 31, 11, 28, 23);
+    poly("#70815a", 26, 24, 34, 13, 42, 10, 49, 13, 43, 15, 38, 17, 29, 25);
+    poly("#40594c", 26, 25, 36, 20, 44, 21, 49, 26, 50, 34, 45, 29, 40, 27, 29, 28);
+    poly("#3e5548", 24, 25, 16, 27, 11, 33, 10, 40, 15, 36, 18, 31, 26, 29);
+    poly("#597052", 25, 26, 32, 28, 37, 33, 39, 41, 34, 37, 30, 33, 24, 30);
+    box("#775b3e", 22, 25, 6, 5);
+    box("#b08350", 23, 26, 3, 2);
+  });
+
   const oilSpill = makeArt(64, 34, (box, poly) => {
     poly("#a6383b", 0, 17, 9, 8, 19, 9, 27, 2, 46, 3, 61, 10, 56, 17, 64, 23, 55, 30,
       37, 29, 29, 34, 12, 30, 3, 26, 7, 21);
@@ -656,10 +679,19 @@
   place(tank, -43, 4090, 13);
   place(shed, 31, 4330, 28);
   place(gantry, -38, 4640, 29);
+  place(datePalm, -15, 198, 6.8);
+  place(datePalm, -21, 219, 5.7);
+  place(datePalm, 16, 570, 6.3);
+  place(datePalm, -19, 970, 7.1);
+  place(datePalm, 19, 1493, 6.5);
+  place(datePalm, 24, 1510, 5.8);
+  place(datePalm, 16, 2048, 6.4);
+  place(datePalm, -17, 3140, 6.9);
+  place(datePalm, 21, 3720, 6.1);
   for (const { type, x, z, length: span } of game.config.hazards) {
     const side = Math.sign(x);
-    place(hazardSigns[type], side * 9.5, z - span / 2 - 88, 6.4);
-    place(hazardSigns[type], side * 9.5, z - span / 2 - 32, 5.2);
+    place(hazardSigns[type], side * 9.5, z - span / 2 - 88, 2.6);
+    place(hazardSigns[type], side * 9.5, z - span / 2 - 32, 2.2);
   }
   place(slabStack, 17, 1320, 10.8);
   place(slabStack, 27, 1337, 11.4);
@@ -667,7 +699,7 @@
     place(dryPole, poleX, z, poleMeters);
     poles.push(z);
   }
-  for (let z = 2360; z < 2780; z += 38) place(chevron, 9.5, z, 3.5);
+  for (let z = 2360; z < 2780; z += 38) place(chevron, 9.5, z, 1.9);
 
   let seed = 91;
   function random() {
@@ -891,7 +923,9 @@
   }
 
   function spriteBounds(point, x, meters, art, rearBumper = false) {
-    const span = point.scale * meters;
+    // Scale the boss against the player at equal depth while keeping its bumper on the road.
+    const scale = rearBumper ? Math.min(point.scale, focalLength / followDistance) * trafficArtScale : point.scale;
+    const span = scale * meters;
     const tall = span * art.height / art.width;
     const center = point.x + x * point.scale;
     const left = Math.round(center - span / 2);

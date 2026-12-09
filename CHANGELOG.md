@@ -1,5 +1,10 @@
 # Changelog
 
+## V1.6.1
+
+- Calibrated the boss's sprite against the player's size while keeping its rear bumper on the contact point.
+- Resized roadside chevrons and hazard boards and added date palms along the bypass.
+
 ## V1.6
 
 - Added damaging side impacts to the boss encounter, with sparks at the point of contact.
