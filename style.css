@@ -96,13 +96,15 @@ canvas:focus { outline: none; }
   position: absolute;
   inset: 0 0 auto;
   display: grid;
-  grid-template-columns: 0.8fr 0.8fr 1.15fr 1.45fr;
+  grid-template-columns: 1fr 1fr 1.5fr;
   padding: 0.6cqw 0.9cqw;
   gap: 0.65cqw;
   background: #171e1c;
   border-bottom: 1px solid #648174;
   font-variant-numeric: tabular-nums;
 }
+
+.hud.is-boss { grid-template-columns: 0.8fr 0.8fr 1.05fr 1.4fr; }
 
 .hud-cell {
   min-width: 0;
@@ -112,6 +114,8 @@ canvas:focus { outline: none; }
   padding: 0.5cqw 1.15cqw;
   background: #222c28;
 }
+
+.hud-cell[hidden] { display: none; }
 
 .hud-label {
   color: #c4cec5;
@@ -141,9 +145,9 @@ canvas:focus { outline: none; }
   font-weight: 400;
 }
 
-.hud-hold { gap: 1.55cqw; }
+.hud-health { gap: 1.35cqw; }
 
-.hold-label {
+.health-label {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -152,27 +156,39 @@ canvas:focus { outline: none; }
   row-gap: 0.3cqw;
 }
 
-#hold-reading {
-  color: #e4d8be;
+#health-reading {
+  color: #ffce9c;
   font-size: clamp(7px, 2.35cqw, 18px);
   white-space: nowrap;
 }
 
-progress {
-  appearance: none;
-  width: 100%;
-  height: max(4px, 1.35cqw);
-  border: 0;
-  background: #111816;
-  color: #dda46b;
+.health-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: max(2px, 0.65cqw);
 }
 
-progress::-webkit-progress-bar { background: #111816; }
-progress::-webkit-progress-value { background: #dda46b; }
-progress::-moz-progress-bar { background: #dda46b; }
-.in-range progress::-webkit-progress-value { background: var(--mint); }
-.in-range progress::-moz-progress-bar { background: var(--mint); }
-.in-range #hold-reading { color: var(--mint); }
+.health-bar span { height: max(4px, 1.35cqw); background: #483936; }
+.health-bar .filled { background: #ec9a67; }
+.hud-health.is-critical .filled { background: #f37462; }
+.hud-health.is-hit { background: #45352c; }
+
+.encounter-cue {
+  position: absolute;
+  top: 11cqw;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.45em 0.75em;
+  border: 1px solid #efa86f;
+  border-left: max(2px, 0.5cqw) solid #efa86f;
+  color: #ffe3b5;
+  background: #322525f2;
+  font-size: clamp(9px, 2.85cqw, 21px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 
 .overlay {
   position: absolute;
@@ -185,6 +201,7 @@ progress::-moz-progress-bar { background: #dda46b; }
 }
 
 .overlay[hidden] { display: none; }
+.screen.is-won .overlay { align-items: start; padding-top: 13cqw; }
 
 .panel {
   width: min(76%, 430px);
@@ -212,6 +229,22 @@ progress::-moz-progress-bar { background: #dda46b; }
   line-height: 1.48;
 }
 
+.results {
+  display: grid;
+  grid-template-columns: 0.65fr 1.15fr 1.2fr;
+  gap: 0.5em;
+  margin: 0 0 1em;
+  padding: 0.55em 0.65em;
+  border-block: 1px solid #43584e;
+  background: #111916;
+  font-size: clamp(9px, 2.4cqw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+.results[hidden] { display: none; }
+.results dt { margin-bottom: 0.28em; color: #b6c8ba; text-transform: uppercase; }
+.results dd { margin: 0; color: #f5e8cb; font-weight: 700; white-space: nowrap; }
+
 button { font: inherit; }
 
 button:focus-visible { outline: 2px solid #fff3cc; outline-offset: 3px; }
@@ -230,7 +263,8 @@ button:focus-visible { outline: 2px solid #fff3cc; outline-offset: 3px; }
 }
 
 #action:hover { background: #c8efcd; }
-.panel p[hidden] + #action { margin-top: 0.9em; }
+.panel p[hidden] ~ .results[hidden] + #action { margin-top: 0.9em; }
+.panel p[hidden] + .results:not([hidden]) { margin-top: 0.85em; }
 
 kbd {
   display: inline-grid;
@@ -248,7 +282,7 @@ kbd {
 
 #action kbd { color: #21332a; background: #c4e7ca; border-color: #6f9a7f; }
 
-.controls, .driving-controls, .controls-actions, .start-control, .pause-button {
+.controls, .driving-controls, .controls-actions, .start-control, .control-button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -267,7 +301,7 @@ kbd {
 .control-label, .or { margin-inline: 0.2em; }
 .or { color: var(--muted); }
 
-.pause-button {
+.control-button {
   padding: 0;
   border: 0;
   background: none;
@@ -275,5 +309,7 @@ kbd {
   cursor: pointer;
 }
 
-.pause-button:disabled { opacity: 0.6; cursor: default; }
-.pause-button:hover:enabled { color: var(--mint); }
+.control-button:disabled { opacity: 0.6; cursor: default; }
+.control-button:hover:enabled { color: var(--mint); }
+.sound-state { color: var(--mint); }
+.sound-button[aria-pressed="false"] .sound-state { color: var(--muted); }

@@ -9,7 +9,8 @@
     ArrowRight: "right", KeyD: "right",
   };
 
-  function create({ start, pause }) {
+  function create({ start, pause, sound }) {
+    const shortcuts = { Space: start, Escape: pause, KeyM: sound };
     const held = new Set();
     const drive = { throttle: 0, brake: 0, steer: 0 };
 
@@ -27,9 +28,9 @@
 
     window.addEventListener("keydown", (event) => {
       const { code, repeat } = event;
-      if (code === "Space" || code === "Escape") {
+      if (shortcuts[code]) {
         event.preventDefault();
-        if (!repeat) (code === "Space" ? start : pause)();
+        if (!repeat) shortcuts[code]();
       } else if (controls[code]) {
         event.preventDefault();
         if (held.has(code)) return;

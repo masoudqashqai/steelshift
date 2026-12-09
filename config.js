@@ -3,10 +3,13 @@
 
   const game = window.Steelshift ??= {};
   const segmentLength = 20;
-  const length = 3300;
+  const engagementDeadline = 3300;
+  const length = 5100;
   const bends = [
     { start: 800, end: 1560, transition: 180, curve: 0.52 },
     { start: 2340, end: 2820, transition: 120, curve: -0.88 },
+    { start: 3500, end: 4160, transition: 180, curve: 0.34 },
+    { start: 4390, end: 4940, transition: 160, curve: -0.27 },
   ];
 
   const segments = Array.from({ length: length / segmentLength }, (_, index) => {
@@ -24,9 +27,10 @@
     height: 240,
     segmentLength,
     length,
+    engagementDeadline,
     roadHalfWidth: 6.2,
     maxSpeed: 68,
-    holdSeconds: 3,
+    encounter: { range: 40, duration: 20, health: 3 },
     segments,
     vehicles: {
       player: { width: 1.86, length: 4.46 },

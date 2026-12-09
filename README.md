@@ -1,6 +1,6 @@
-# Steelshift V1
+# Steelshift V1.1
 
-Steelshift is a rear-view arcade pursuit on Slab Yard Bypass, a 3.3 km route around a fictional steelworks in Khuzestan. Drive the steel-gray S-91 GT along the opening straight, around the slab yard sweep, and through the tight corner before the exit. A chase takes about a minute.
+Steelshift is a rear-view arcade pursuit around a fictional steelworks in Khuzestan. Drive the S-91 GT along Slab Yard Bypass, past the slab yard and through the tight corner before the bypass exit. The road continues beyond the exit during the boss encounter. A chase takes about a minute.
 
 ## Play offline
 
@@ -10,7 +10,7 @@ Steelshift is a rear-view arcade pursuit on Slab Yard Bypass, a 3.3 km route aro
 
 ## Play on GitHub Pages
 
-After the repository is published, open `https://<username>.github.io/steelshift/` and press **Space**. Replace `<username>` with the account or organization that owns the `steelshift` repository.
+Open the published game and press **Space**. [Play Steelshift](https://masoudqashqai.github.io/steelshift/)
 
 To publish, push the project files to the repository root. In **Settings → Pages**, choose **Deploy from a branch**, select the branch with the game and **/(root)**, then save. GitHub serves the same static files under `/steelshift/`. [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
@@ -23,15 +23,22 @@ To publish, push the project files to the repository root. In **Settings → Pag
 | Steer | ← / → or A / D |
 | Start or retry | Space |
 | Pause or resume | Escape |
+| Toggle sound | M or the Sound button |
 
 ## Pursuit
 
-Overtake the two slab trucks, then line up behind the target and match its speed. Aim for a gap of 6 to 36 meters. The pursuit bar fills while you are in range and drains when you fall back, pull ahead, or move out of line. Hold for three seconds to catch the target before it reaches the exit. The HUD shows speed in MPH and both distances in meters. A negative gap means you are ahead of the target.
+**Approach.** Overtake both slab trucks and get within 40 meters behind the target before it reaches the 3.3 km bypass exit. The HUD shows the gap and the target's remaining distance to that deadline. A negative gap means you are ahead of the target.
 
 The paved road offers the best acceleration. Ease back onto it if you run onto the dirt, and leave room when passing a truck to avoid losing speed on contact. Drive through the teal Boost marker in the left lane on the straight after the slab yard for a brief burst of speed.
+
+**Boss encounter.** You have 20 seconds to land three separate hits. Line up behind the boss and close quickly for each hit. Let the cars separate, then accelerate into the next hit. Watch for the lane-change warning and use the HUD to track health and escape time. Results show hits, elapsed time, and your fastest win when browser storage is available.
+
+## Audio
+
+The original industrial score, engine, tire scrub, and cues are synthesized locally with Web Audio. Start the game or use the Sound button to activate audio. The boss encounter adds a synchronized layer to the score. The game remembers the sound setting when browser storage is available.
 
 ## Implementation
 
 The game runs on a 320 × 240 Canvas 2D surface with crisp 4:3 scaling. The road uses 20-meter segments and perspective projection. The browser draws each frame with `requestAnimationFrame`, and the simulation advances in fixed 1/120-second steps. Vehicles and scenery use original pixel artwork drawn locally by the renderer.
 
-`config.js` defines the stage and vehicle data. `input.js`, `simulation.js`, and `renderer.js` handle their respective systems. `main.js` connects them to the HUD and the game loop.
+`config.js` defines the stage and vehicle data. `input.js`, `simulation.js`, `renderer.js`, and `audio.js` handle controls, the chase, the scene, and sound. `main.js` connects them to the HUD and the game loop.

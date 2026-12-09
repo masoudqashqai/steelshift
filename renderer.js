@@ -2,7 +2,7 @@
   "use strict";
 
   const game = window.Steelshift;
-  const { width, height, roadHalfWidth, segmentLength, segments, length, vehicles } = game.config;
+  const { width, height, roadHalfWidth, segmentLength, segments, length, engagementDeadline, vehicles, encounter } = game.config;
   const horizon = 104;
   const focalLength = 154;
   const cameraHeight = 4.8;
@@ -83,20 +83,34 @@
     box("#878a84", 49, 30, 4, 1);
   });
 
-  const targetCar = makeArt(42, 23, (box, poly) => {
+  const targetCars = Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(42, 23, (box, poly) => {
+    const disabled = damage === encounter.health;
     poly("#2b2729", 0, 20, 7, 17, 35, 17, 42, 20, 38, 22, 4, 22);
     box("#292329", 4, 16, 6, 7);
     box("#292329", 32, 16, 6, 7);
     poly("#5b3739", 1, 13, 8, 10, 12, 3, 16, 1, 28, 1, 32, 3, 35, 10, 41, 13, 41, 19, 37, 21, 5, 21, 1, 19);
-    poly("#c9663a", 3, 13, 9, 10, 14, 3, 30, 3, 34, 10, 39, 13, 39, 18, 36, 20, 6, 20, 3, 18);
+    poly(disabled ? "#674140" : "#c9663a", 3, 13, 9, 10, 14, 3, 30, 3, 34, 10, 39, 13, 39, 18, 36, 20, 6, 20, 3, 18);
     poly("#263b43", 14, 5, 30, 5, 33, 11, 10, 11);
     box("#53716f", 15, 5, 14, 2);
-    box("#ed9f52", 8, 12, 27, 2);
+    box(disabled ? "#895a45" : "#ed9f52", 8, 12, 27, 2);
     box("#362630", 5, 14, 32, 4);
-    box("#f85f4e", 6, 15, 9, 2);
-    box("#f85f4e", 27, 15, 9, 2);
+    box(damage >= 1 ? "#8e3b39" : "#f85f4e", 6, 15, 9, 2);
+    box(damage >= 2 ? "#8e3b39" : "#f85f4e", 27, 15, 9, 2);
     box("#d9b789", 18, 15, 6, 3);
-  });
+    if (damage >= 1) {
+      poly("#694044", 3, 17, 14, 17, 19, 20, 7, 20);
+      box("#e28d54", 6, 18, 5, 1);
+    }
+    if (damage >= 2) {
+      poly("#513b3d", 24, 12, 29, 11, 35, 13, 39, 17, 32, 18, 27, 15);
+      box("#f0ad65", 29, 13, 4, 1);
+    }
+    if (disabled) {
+      poly("#342b30", 8, 14, 12, 12, 22, 14, 30, 18, 34, 21, 12, 21);
+      box("#dc9f51", 10, 15, 3, 2);
+      box("#dc9f51", 30, 15, 3, 2);
+    }
+  }));
 
   function makeTruck(cab) {
     return makeArt(46, 58, (box, poly) => {
@@ -315,7 +329,15 @@
   place(tank, 43, 1532, 10);
   place(shed, -32, 2890, 30);
   place(tank, -19, 3038, 7);
-  place(exitGantry, 0, length, 18.2);
+  place(exitGantry, 0, engagementDeadline, 18.2);
+  place(shed, -33, 3436, 24);
+  place(gantry, 40, 3635, 31);
+  place(slabStack, 18, 3764, 10);
+  place(slabStack, 26, 3801, 13);
+  place(tank, -28, 4050, 11);
+  place(tank, -43, 4090, 13);
+  place(shed, 31, 4330, 28);
+  place(gantry, -38, 4640, 29);
   for (let z = 820; z < 1500; z += 45) {
     place(slabStack, 17 + z % 7, z, 9.6);
     place(slabStack, 27 + z % 9, z + 16, 11.4);
@@ -423,11 +445,11 @@
     }
   }
 
-  function drawFinishLine(context, camera, project) {
-    if (length - 1 < camera.z + near || length > camera.z + viewDistance) return;
-    const nearLine = project(length - 1);
-    const halfway = project(length);
-    const farLine = project(length + 1);
+  function drawDeadlineStripe(context, camera, project) {
+    if (engagementDeadline - 1 < camera.z + near || engagementDeadline > camera.z + viewDistance) return;
+    const nearLine = project(engagementDeadline - 1);
+    const halfway = project(engagementDeadline);
+    const farLine = project(engagementDeadline + 1);
     const size = roadHalfWidth / 6;
     for (let lane = -6; lane < 6; lane++) {
       const offset = (lane + 0.5) * size;
@@ -460,6 +482,36 @@
     }
   }
 
+  function drawTargetEffects(context, state, x, top, w, h) {
+    const { boss, elapsed } = state;
+    const unit = Math.max(0.7, w / 30);
+    if (boss.hp <= 1) {
+      const smokeColors = ["#493e3a", "#61534a", "#75685a", "#968575"];
+      for (let index = 3; index >= 0; index--) {
+        const phase = ((elapsed * 2.8 + index / 4) % 1);
+        const y = top + h * 0.34 - (3 + phase * (boss.disabled ? 27 : 18)) * unit;
+        const dx = (5 + phase * 14 + Math.sin(elapsed * 6 + index) * 2) * unit;
+        const size = (3 + phase * 9) * unit;
+        rectangle(context, smokeColors[Math.floor(phase * 4)], x + dx - size / 2, y, size, size * 0.58);
+        rectangle(context, smokeColors[Math.floor(phase * 4)], x + dx - size * 0.3, y - size * 0.22, size * 0.56, size * 0.24);
+      }
+    }
+    if (boss.warning && Math.floor(elapsed * 12) % 2 === 0) {
+      const side = boss.warning;
+      rectangle(context, "#ffcf70", x + w * side * 0.33 - unit, top + h * 0.66, 3 * unit, 2 * unit);
+    }
+    if (boss.hitFlash > 0) {
+      const spread = 1 - Math.min(1, boss.hitFlash / 0.33);
+      for (let index = 0; index < 14; index++) {
+        const side = index % 2 ? 1 : -1;
+        const dx = (6 + index % 5 + spread * (7 + index % 4 * 3)) * side * unit;
+        const dy = (index % 7 - 3) * spread * 4.2 * unit;
+        const color = ["#fff2b5", "#ffc86a", "#ee7a52"][index % 3];
+        rectangle(context, color, x + dx, top + h * 0.85 + dy, 3 * unit - spread, 1 + (index % 3 === 0));
+      }
+    }
+  }
+
   function drawWorld(context, state, camera, project) {
     const first = camera.z + near;
     const last = camera.z + viewDistance;
@@ -469,14 +521,17 @@
     state.trucks.forEach((truck, index) => {
       if (onScreen(truck)) objects.push({ ...truck, art: truckSprites[index], meters: vehicles.truck.width * vehicleArtScale });
     });
-    if (onScreen(state.target)) objects.push({ ...state.target, art: targetCar, meters: vehicles.target.width * vehicleArtScale, marker: true });
+    if (onScreen(state.target)) {
+      const damage = encounter.health - state.boss.hp;
+      objects.push({ ...state.target, art: targetCars[damage], meters: vehicles.target.width * vehicleArtScale, target: true });
+    }
     const boost = state.boost;
     if (boost && !boost.collected && onScreen(boost)) {
       objects.push({ ...boost, art: boostIcon, meters: 1.65 });
     }
 
     objects.sort((a, b) => b.z - a.z);
-    for (const { z, x, meters, art, marker } of objects) {
+    for (const { z, x, meters, art, target } of objects) {
       const point = project(z);
       const w = Math.round(point.scale * meters);
       const h = Math.round(w * art.height / art.width);
@@ -484,9 +539,12 @@
       if (w < 1 || h < 1 || centerX + w / 2 < 0 || centerX - w / 2 > width) continue;
       const top = Math.round(point.y - h);
       context.drawImage(art, Math.round(centerX - w / 2), top, w, h);
-      if (marker && z - state.player.z < 240) {
-        polygon(context, "#713c37", centerX - 5, top - 8, centerX + 5, top - 8, centerX, top - 2);
-        polygon(context, "#f2bd72", centerX - 3, top - 7, centerX + 3, top - 7, centerX, top - 4);
+      if (target) {
+        if (state.phase === "boss") drawTargetEffects(context, state, centerX, top, w, h);
+        if (!state.boss.disabled && z - state.player.z < 240) {
+          polygon(context, "#713c37", centerX - 5, top - 8, centerX + 5, top - 8, centerX, top - 2);
+          polygon(context, "#f2bd72", centerX - 3, top - 7, centerX + 3, top - 7, centerX, top - 4);
+        }
       }
     }
   }
@@ -534,7 +592,7 @@
 
       sky(context, camera.heading, player.x, state.elapsed);
       drawRoad(context, camera, project);
-      drawFinishLine(context, camera, project);
+      drawDeadlineStripe(context, camera, project);
       drawWires(context, camera, project);
       drawWorld(context, state, camera, project);
       const point = project(player.z);

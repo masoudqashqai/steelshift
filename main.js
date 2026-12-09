@@ -1,62 +1,116 @@
 (() => {
   "use strict";
 
-  const { config, input, renderer, simulation } = window.Steelshift;
-  const canvas = document.getElementById("game");
-  const overlay = document.getElementById("overlay");
-  const panelTitle = document.getElementById("panel-title");
-  const panelCopy = document.getElementById("panel-copy");
-  const action = document.getElementById("action");
-  const actionLabel = document.getElementById("action-label");
-  const actionKey = document.getElementById("action-key");
-  const pauseButton = document.getElementById("pause");
-  const pauseLabel = document.getElementById("pause-label");
-  const speed = document.getElementById("speed");
-  const speedLabel = document.getElementById("speed-label");
-  const gap = document.getElementById("gap");
-  const exit = document.getElementById("exit");
-  const hold = document.getElementById("hold");
-  const holdReading = document.getElementById("hold-reading");
+  const { config, input, renderer, simulation, audio } = window.Steelshift;
+  const byId = (id) => document.getElementById(id);
+  const canvas = byId("game");
+  const screen = canvas.parentElement;
+  const overlay = byId("overlay");
+  const panelTitle = byId("panel-title");
+  const panelCopy = byId("panel-copy");
+  const action = byId("action");
+  const actionLabel = byId("action-label");
+  const actionKey = byId("action-key");
+  const pauseButton = byId("pause");
+  const pauseLabel = byId("pause-label");
+  const soundButton = byId("sound");
+  const soundState = byId("sound-state");
+  const speed = byId("speed");
+  const speedLabel = byId("speed-label");
+  const gap = byId("gap");
+  const deadline = byId("deadline");
+  const deadlineLabel = byId("deadline-label");
+  const deadlineUnit = byId("deadline-unit");
+  const hud = byId("hud");
+  const hudHealth = byId("hud-health");
+  const healthReading = byId("health-reading");
+  const healthPips = [...byId("health-bar").children];
+  const encounterCue = byId("encounter-cue");
+  const results = byId("results");
+  const resultHits = byId("result-hits");
+  const resultTime = byId("result-time");
+  const resultBest = byId("result-best");
 
   const panels = {
-    ready: ["Pursuit ready", "Pass two slab trucks. Stay close behind the target for 3 seconds.", "Start chase", "Space"],
+    ready: ["Pursuit ready", "Pass the slab trucks and close to 40 m. Land three clean hits from behind.", "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
-    won: ["Target caught", "You held position behind the target for 3 seconds.", "Run again", "Space"],
-    lost: ["Target escaped", "The target reached the bypass exit first.", "Retry chase", "Space"],
+    won: ["Boss disabled", "", "Run again", "Space"],
+    lost: ["Target escaped", "The target reached the bypass exit.", "Retry chase", "Space"],
   };
 
   const step = 1 / 120;
   const mphPerMeterPerSecond = 2.236936;
+  const soundKey = "steelshift.soundMuted";
+  const bestKey = "steelshift.v1.1.bestTime";
   const scene = renderer.create(canvas);
-  const controls = input.create({ start, pause: togglePause });
+  const sound = audio.create();
+  const controls = input.create({ start, pause: togglePause, sound: toggleSound });
   let state = simulation.createState();
+  let muted = readPreference(soundKey) === "1";
+  let bestTime = Number(readPreference(bestKey));
   let previousTime = null;
   let accumulated = 0;
   let shownMode;
+  let shownPhase;
   let shownBoost = false;
-  hold.max = config.holdSeconds;
+
+  if (!Number.isFinite(bestTime) || bestTime <= 0) bestTime = null;
+  updateSoundButton();
+
+  function readPreference(key) {
+    try { return window.localStorage.getItem(key); } catch { return null; }
+  }
+
+  function writePreference(key, value) {
+    try { window.localStorage.setItem(key, value); } catch { /* Keep the preference for this tab. */ }
+  }
+
+  function updateSoundButton() {
+    sound.setMuted(muted);
+    soundButton.setAttribute("aria-pressed", String(!muted));
+    soundState.textContent = muted ? "Off" : "On";
+  }
+
+  function toggleSound() {
+    muted = !muted;
+    sound.unlock();
+    updateSoundButton();
+    writePreference(soundKey, muted ? "1" : "0");
+  }
 
   function start() {
     if (state.mode === "running" || state.mode === "paused") return;
+    sound.unlock();
+    sound.begin();
     state = simulation.createState();
     state.mode = "running";
     resetFrameClock();
     canvas.focus({ preventScroll: true });
+    updateHud();
     updatePanel();
+    updateAudio();
+    scene.draw(state);
   }
 
   function togglePause() {
-    if (state.mode === "running") {
-      state.mode = "paused";
-      controls.clear();
-    } else if (state.mode === "paused") {
+    if (state.mode === "running") pause();
+    else if (state.mode === "paused") {
+      sound.unlock();
       state.mode = "running";
       canvas.focus({ preventScroll: true });
-    } else {
-      return;
+      resetFrameClock();
+      updatePanel();
+      updateAudio();
     }
+  }
+
+  function pause() {
+    state.mode = "paused";
+    controls.clear();
     resetFrameClock();
+    updateHud();
     updatePanel();
+    updateAudio();
   }
 
   function resetFrameClock() {
@@ -69,33 +123,81 @@
     shownMode = state.mode;
     const panel = panels[shownMode];
     const isPaused = shownMode === "paused";
+    const isResult = shownMode === "won" || shownMode === "lost";
     overlay.hidden = !panel;
+    results.hidden = !isResult;
+    screen.classList.toggle("is-won", shownMode === "won");
     pauseButton.disabled = shownMode !== "running" && !isPaused;
     pauseLabel.textContent = isPaused ? "Resume" : "Pause";
     if (!panel) return;
     const [title, copy, label, key] = panel;
     panelTitle.textContent = title;
-    panelCopy.textContent = copy;
-    panelCopy.hidden = !copy;
+    panelCopy.textContent = state.failure === "timeout" ? "The boss outlasted the encounter." : copy;
+    panelCopy.hidden = !panelCopy.textContent;
     actionLabel.textContent = label;
     actionKey.textContent = key;
     action.setAttribute("aria-keyshortcuts", isPaused ? "Escape" : "Space");
+
+    if (isResult) {
+      if (shownMode === "won" && (bestTime === null || state.elapsed < bestTime)) {
+        bestTime = state.elapsed;
+        writePreference(bestKey, String(bestTime));
+      }
+      resultHits.textContent = `${config.encounter.health - state.boss.hp} / ${config.encounter.health}`;
+      resultTime.textContent = `${state.elapsed.toFixed(2)} s`;
+      resultBest.textContent = bestTime === null ? "—" : `${bestTime.toFixed(2)} s`;
+    }
   }
 
   function updateHud() {
-    const targetGap = state.target.z - state.player.z;
+    const { boss, player, target } = state;
+    const isBoss = state.phase === "boss";
+    const targetGap = target.z - player.z;
     const boostActive = state.boostTime > 0;
+    if (shownPhase !== state.phase) {
+      shownPhase = state.phase;
+      hud.classList.toggle("is-boss", isBoss);
+      hudHealth.hidden = !isBoss;
+      deadlineLabel.textContent = isBoss ? "Escape in" : "To deadline";
+      deadlineUnit.textContent = isBoss ? "s" : "m";
+    }
     if (shownBoost !== boostActive) {
       shownBoost = boostActive;
       speedLabel.textContent = boostActive ? "Boost" : "Speed";
       speedLabel.parentElement.classList.toggle("is-boosting", boostActive);
     }
-    speed.textContent = Math.round(state.player.speed * mphPerMeterPerSecond);
+    speed.textContent = Math.round(player.speed * mphPerMeterPerSecond);
     gap.textContent = `${targetGap < 0 ? "−" : ""}${Math.ceil(Math.abs(targetGap))}`;
-    exit.textContent = Math.ceil(Math.max(0, config.length - state.target.z));
-    hold.value = state.hold;
-    holdReading.textContent = `${(Math.floor(state.hold * 10 + 1e-8) / 10).toFixed(1)} / ${config.holdSeconds} s`;
-    hold.parentElement.classList.toggle("in-range", Boolean(state.inRange));
+    deadline.textContent = isBoss ? (Math.ceil(boss.timeLeft * 10) / 10).toFixed(1) : Math.ceil(Math.max(0, config.engagementDeadline - target.z));
+    if (!isBoss) {
+      showCue("");
+      return;
+    }
+
+    healthReading.textContent = `${boss.hp} / ${config.encounter.health}`;
+    healthPips.forEach((pip, index) => pip.classList.toggle("filled", index < boss.hp));
+    hudHealth.classList.toggle("is-critical", boss.hp <= 1);
+    hudHealth.classList.toggle("is-hit", boss.hitFlash > 0);
+    let cue = boss.engagedCue > 0 ? "Boss engaged" : "";
+    if (boss.warning < 0) cue = "← Swerve left";
+    if (boss.warning > 0) cue = "Swerve right →";
+    showCue(state.mode === "running" ? cue : "");
+  }
+
+  function showCue(cue) {
+    if (encounterCue.textContent === cue) return;
+    encounterCue.textContent = cue;
+    encounterCue.hidden = !cue;
+  }
+
+  function updateAudio() {
+    const { player } = state;
+    const { throttle, brake } = controls.drive;
+    const speedFactor = Math.min(1, player.speed / 55);
+    const scrub = speedFactor * Math.max(player.offRoad ? 0.72 : 0, brake * 0.48 + Math.abs(player.steer) * 0.52);
+    sound.setScene(state.mode, state.phase);
+    sound.update({ speed: player.speed, throttle, scrub });
+    for (const event of state.events.splice(0)) sound.play(event);
   }
 
   function frame(time) {
@@ -110,6 +212,7 @@
       scene.draw(state);
       updateHud();
       updatePanel();
+      updateAudio();
     }
     requestAnimationFrame(frame);
   }
@@ -119,12 +222,14 @@
     else start();
   });
   pauseButton.addEventListener("click", togglePause);
+  soundButton.addEventListener("click", toggleSound);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && state.mode === "running") togglePause();
+    if (document.hidden && state.mode === "running") pause();
   });
 
   scene.draw(state);
   updateHud();
   updatePanel();
+  updateAudio();
   requestAnimationFrame(frame);
 })();
