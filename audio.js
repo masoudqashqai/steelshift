@@ -228,17 +228,21 @@
     const buffer = context.createBuffer(1, sampleRate * 2, sampleRate);
     const samples = buffer.getChannelData(0);
     const noise = noiseGenerator(0x7143);
-    let hiss = 0;
-    for (let i = 0; i < samples.length; i++) {
-      const time = i / sampleRate;
-      const flutter = Math.sin(tau * 3 * time) * 2.4 + Math.sin(tau * 8.5 * time) * 0.84;
-      const friction = tau * 671 * time + flutter;
-      const edge = tau * 924.5 * time + flutter * 1.4;
-      const pressure = 0.74 + 0.16 * Math.sin(tau * 5 * time) + 0.1 * Math.sin(tau * 12.5 * time);
-      hiss += (noise() - hiss) * 0.31;
-      samples[i] = pressure * (0.53 * Math.sin(friction) + 0.17 * Math.sin(edge) +
-        0.09 * Math.sin(2 * friction) + 0.11 * hiss);
+    for (let i = 0; i < samples.length; i++) samples[i] = noise();
+    let fast = 0;
+    let mid = 0;
+    let soft = 0;
+    let low = 0;
+    function rubber(input) {
+      fast += (input - fast) * 0.36;
+      mid += (fast - mid) * 0.22;
+      soft += (mid - soft) * 0.16;
+      low += (soft - low) * 0.05;
+      return (soft - low) * 2.7 + (mid - soft) * 0.58;
     }
+    // Prime the filters from the end of the loop to keep its join quiet.
+    for (let i = samples.length - 512; i < samples.length; i++) rubber(samples[i]);
+    for (let i = 0; i < samples.length; i++) samples[i] = rubber(samples[i]);
     return buffer;
   }
 
@@ -442,8 +446,8 @@
       transport.motorFilter.frequency.setTargetAtTime(260 + ratio * 560 + throttle * 220, now, 0.07);
       transport.motorGain.gain.setTargetAtTime(0.012 + 0.021 * ratio + 0.025 * throttle, now, 0.06);
       transport.tireGain.gain.setTargetAtTime(offRoad ? scrub * 0.17 : 0, now, 0.043);
-      transport.slide.playbackRate.setTargetAtTime(0.82 + ratio * 0.21 + scrub * 0.18, now, 0.055);
-      transport.slideGain.gain.setTargetAtTime(offRoad ? 0 : scrub ** 1.5 * 0.13, now, 0.028);
+      transport.slide.playbackRate.setTargetAtTime(0.92 + ratio * 0.16 + scrub * 0.08, now, 0.055);
+      transport.slideGain.gain.setTargetAtTime(offRoad ? 0 : scrub ** 1.35 * 0.15, now, 0.028);
     }
 
     function play(event) {

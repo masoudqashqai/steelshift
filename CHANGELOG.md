@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.6.3
+
+- Replaced the tonal asphalt squeal with a smoother rubber scuff.
+
 ## V1.6.2
 
 - Added a speed-sensitive asphalt tire squeal and reserved the granular tire sound for the shoulders.
