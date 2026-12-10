@@ -1,5 +1,11 @@
 # Changelog
 
+## V3.2
+
+- Staggered Maroun Pass traffic across both lanes to leave space for alternating passes.
+- Added working brake lights to the S-91 GT.
+- Added a wordless closing cinematic and original ending music after the final pursuit.
+
 ## V3.1
 
 - Restored the short ramp and raised its lip and jump in Khor Musa Terminal and Maroun Pass.

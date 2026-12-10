@@ -183,15 +183,17 @@
     ramp: { ...launchRamp, z: 2234 },
     junction: { z: 2260, length: 26 },
     target: { x: -2.9, z: 705, speed: 45 },
+    // Alternate lanes in road order and keep the vehicle ahead at least as fast.
+    // This leaves a lane-change gap as the convoy advances through the pass.
     trucks: [
       { x: -3, z: 210, speed: 26 },
-      { x: 3, z: 680, speed: 30 },
-      { x: -3, z: 1260, speed: 29 },
+      { x: 3, z: 720, speed: 31 },
+      { x: -3, z: 1050, speed: 32 },
     ],
     traffic: [
-      { x: 2.85, z: 360, speed: 33, style: 3 },
-      { x: -2.85, z: 560, speed: 35, style: 2 },
-      { x: 2.95, z: 1090, speed: 37, style: 0 },
+      { x: 2.85, z: 360, speed: 30, style: 3 },
+      { x: -2.85, z: 560, speed: 31, style: 2 },
+      { x: 2.95, z: 1290, speed: 35, style: 0 },
       { x: -2.95, z: 1630, speed: 36, style: 1 },
       { x: 2.85, z: 2070, speed: 38, style: 2 },
     ],

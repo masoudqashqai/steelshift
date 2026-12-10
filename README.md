@@ -1,4 +1,4 @@
-# Steelshift V3.1
+# Steelshift V3.2
 
 Steelshift is a three-stage pixel-art arcade pursuit set in and around Khuzestan, Iran. Drive the S-91 GT from a steelworks bypass to the petrochemical coast and up into the Zagros, weaving through traffic to catch three fleeing targets.
 
@@ -33,7 +33,7 @@ Open the game in a desktop browser and press **Space** to start. To play offline
 | Accelerate | ↑ or W |
 | Brake | ↓ or S |
 | Steer | ← / → or A / D |
-| Start, retry, or advance the radio dispatch | Space |
+| Start, retry, advance a radio dispatch, or skip the ending | Space |
 | Pause or resume | Escape |
 | Toggle sound | M or the Sound button |
 
@@ -47,7 +47,7 @@ Each route has its own original synth loop. Slab Yard Bypass uses a slow minor-k
 
 The game runs on a 320 × 240 Canvas 2D surface with crisp 4:3 scaling. The road uses 20-meter segments and perspective projection. The browser interpolates the rendered positions between fixed 1/120-second simulation steps and displays the resolved contact frame on boss hits. Vehicles and scenery use original pixel artwork drawn locally by the renderer.
 
-`config.js` defines the stage and vehicle data. `input.js`, `simulation.js`, `renderer.js`, and `audio.js` handle controls, the chase, the scene, and sound. `tanker-art.js` draws the tanker and its cab. `main.js` connects them to the HUD and the game loop.
+`config.js` defines the stage and vehicle data. `input.js`, `simulation.js`, `renderer.js`, and `audio.js` handle controls, the chase, the scene, and sound. `tanker-art.js` draws the tanker and its cab. `ending-art.js` draws the closing vista. `main.js` connects them to the HUD and the game loop.
 
 Run the gameplay regression tests from the repository root with Node.js.
 

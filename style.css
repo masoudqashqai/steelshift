@@ -99,7 +99,7 @@ canvas:focus { outline: none; }
 
 .player-layer { will-change: translate; }
 .spark-layer { inset: 0; }
-.spark-layer[hidden] { display: none; }
+.player-layer[hidden], .spark-layer[hidden] { display: none; }
 
 .hud {
   position: absolute;

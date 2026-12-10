@@ -22,6 +22,30 @@ function beginStage(optionalTraps = false) {
   return state;
 }
 
+test("Stage 3 traffic leaves time to change lanes between successive vehicles during the chase", () => {
+  const { trucks, traffic } = beginStage();
+  const { player, truck, traffic: car } = config.vehicles;
+  const convoy = [
+    ...trucks.map((vehicle) => ({ ...vehicle, length: truck.length })),
+    ...traffic.map((vehicle) => ({ ...vehicle, length: car.length })),
+  ].sort((a, b) => a.z - b.z);
+  const { duration, secondPhase } = config.encounter;
+  const approachTime = (config.engagementDeadline - config.target.z) / config.target.speed;
+  const latestFinish = approachTime + duration + secondPhase.cutsceneDuration + secondPhase.duration;
+  const maxSpeed = config.maxSpeed + config.boost.speedBonus;
+  for (let index = 1; index < convoy.length; index += 1) {
+    const behind = convoy[index - 1];
+    const ahead = convoy[index];
+    assert.notEqual(Math.sign(behind.x), Math.sign(ahead.x));
+    // The positions advance linearly, so the smallest gap is at one endpoint.
+    const initialGap = ahead.z - behind.z;
+    const finalGap = initialGap + (ahead.speed - behind.speed) * latestFinish;
+    const openSpace = Math.min(initialGap, finalGap) - (ahead.length + behind.length) / 2 - player.length;
+    assert.ok(openSpace / (maxSpeed - ahead.speed) >= 1.25,
+      `At full boost, the lane change after traffic vehicle ${index} needs at least 1.25 seconds`);
+  }
+});
+
 function steerTowardRoute(state) {
   const { player, boss, target } = state;
   let aim = state.phase === "boss" ? target.x : 0;

@@ -67,6 +67,7 @@
     return Number.isFinite(time) && time > 0 ? time : Infinity;
   });
   const interludeTiming = { radio: 0.4, fade: 3.2, swap: 3.85, reveal: 4.05, clear: 4.7, drive: 5.55 };
+  const endingDuration = 8.8;
   const dispatches = [
     ["Steelworks target stopped.", "Second car spotted at Petrochemical Unit 2. Head for Mahshahr."],
     ["Terminal target stopped.", "An oil tanker fled toward Gachsaran. Intercept it above the Maroun River."],
@@ -81,6 +82,8 @@
   let healthPips;
   let shownHealth;
   let interludeTime = 0;
+  let endingTime = 0;
+  let finalResult;
   let nextStageIndex = 0;
   let previousTime = null;
   let previousPose = null;
@@ -137,11 +140,17 @@
       interludeTime = Math.max(interludeTime, interludeTiming.fade);
       return;
     }
+    if (state.mode === "ending") {
+      sound.begin();
+      finishEnding();
+      return;
+    }
     if (state.mode === "running" || state.mode === "paused" || state.mode === "detaching") return;
     sound.unlock();
     sound.begin();
     const stageIndex = state.mode === "won" ? startingStage : state.stageIndex;
     const stageChanged = stageIndex !== state.stageIndex;
+    finalResult = undefined;
     state = simulation.createState(Math.random, stageIndex);
     if (stageChanged) updateStage();
     state.mode = "running";
@@ -210,6 +219,21 @@
     updateAudio();
   }
 
+  function beginEnding() {
+    finalResult = recordWin();
+    state.mode = "ending";
+    controls.clear();
+    endingTime = 0;
+  }
+
+  function finishEnding() {
+    state.mode = "won";
+    scene.drawEnding(state, endingDuration, reducedMotion.matches);
+    updateHud();
+    updatePanel();
+    updateAudio();
+  }
+
   function togglePause() {
     if (state.mode === "running") pause();
     else if (state.mode === "paused") {
@@ -258,13 +282,14 @@
     const isWin = shownMode === "won";
     const isLoss = shownMode === "lost";
     const isResult = isWin || isLoss;
-    const { bestTime, isRecord } = isWin ? recordWin() : {};
+    const { bestTime, isRecord } = isWin ? finalResult ?? recordWin() : {};
     overlay.hidden = !panel;
     results.hidden = !isResult;
     resultBest.parentElement.hidden = !isWin;
     screen.classList.toggle("is-won", isWin);
     screen.classList.toggle("is-lost", isLoss);
-    screen.classList.toggle("is-transition", shownMode === "transition" || shownMode === "detaching");
+    screen.classList.toggle("is-transition", ["transition", "detaching", "ending"].includes(shownMode) ||
+      (isWin && Boolean(finalResult)));
     splitCaption.hidden = shownMode !== "detaching";
     resultIcon.hidden = !isResult;
     resultRecord.hidden = !isRecord;
@@ -374,7 +399,9 @@
       speedFactor * Math.min(1, Math.max(player.offRoad || player.slipTimer > 0 ? 0.72 : 0, turning));
     sound.setScene(state.mode, state.phase, state.stageIndex, state.boss.phase);
     sound.update({ speed: player.speed, throttle, scrub, offRoad: player.offRoad });
-    for (const event of state.events.splice(0)) sound.play(event);
+    for (const event of state.events.splice(0)) {
+      sound.play(event === "win" && state.mode === "ending" ? "ending" : event);
+    }
   }
 
   function frame(time) {
@@ -382,6 +409,12 @@
     previousTime = time;
     if (state.mode === "transition") {
       if (!document.hidden) advanceInterlude(delta);
+    } else if (state.mode === "ending") {
+      if (!document.hidden) {
+        endingTime += delta;
+        if (endingTime >= endingDuration) finishEnding();
+        else scene.drawEnding(state, endingTime, reducedMotion.matches);
+      }
     } else if (state.mode === "detaching") {
       if (!document.hidden) {
         simulation.step(state, controls.drive, delta);
@@ -406,9 +439,14 @@
           break;
         }
       }
-      if (state.mode === "won" && state.stageIndex < stages.length - 1) beginInterlude();
+      if (state.mode === "won") {
+        if (state.stageIndex < stages.length - 1) beginInterlude();
+        else beginEnding();
+      }
       if (state.mode === "detaching") splitCaption.textContent = "The tanker coupling is failing.";
-      if (previousPose && state.mode === "running") {
+      if (state.mode === "ending") {
+        scene.drawEnding(state, 0, reducedMotion.matches);
+      } else if (previousPose && state.mode === "running") {
         scene.draw(state, previousPose, accumulated / step);
       } else {
         scene.draw(state);

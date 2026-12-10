@@ -61,6 +61,7 @@
     return canvas;
   }
 
+  const tailLampColumns = [8, 12, 16, 46, 50, 54];
   const coupe = makeArt(64, 38, (box, poly) => {
     poly("#2b2828", 1, 33, 9, 29, 55, 29, 63, 33, 62, 37, 2, 37);
     box("#221f24", 5, 27, 9, 11);
@@ -80,12 +81,22 @@
     box("#747d7d", 7, 31, 50, 1);
     box("#c9c4a4", 28, 26, 8, 4);
     box("#777264", 30, 27, 4, 1);
-    for (const x of [8, 12, 16, 46, 50, 54]) {
+    for (const x of tailLampColumns) {
       box("#ab3539", x, 24, 2, 6);
       box("#ed6650", x, 25, 2, 3);
     }
     box("#252732", 47, 34, 7, 2);
     box("#878a84", 49, 34, 4, 1);
+  });
+
+  const brakeLights = makeArt(coupe.width, coupe.height, (box) => {
+    for (const x of [7, 45]) box("#8e2d31", x, 24, 12, 7);
+    for (const x of tailLampColumns) {
+      box("#ff5744", x, 24, 2, 6);
+      box("#ffc09a", x, 25, 2, 3);
+    }
+    box("#aa4242", 27, 16, 10, 2);
+    box("#ff8971", 29, 16, 6, 1);
   });
 
   function makeTerminalBoss() {
@@ -2221,16 +2232,30 @@
     }
   }
 
-  function drawPlayerBody(context, layer, state, front, elevation) {
+  function drawCoupe(context, x, y, width, height, braking) {
+    context.drawImage(coupe, x, y, width, height);
+    if (braking) context.drawImage(brakeLights, x, y, width, height);
+  }
+
+  function drawPlayerBody(context, foreground, state, front, elevation, scale) {
     // The first row of the native sprite is the front bumper.
-    const x = Math.round(front.x - coupe.width / 2);
+    const w = Math.round(coupe.width * scale);
+    const h = Math.round(coupe.height * scale);
+    const x = Math.round(front.x - w / 2);
     const y = elevation > 0 ? front.y : Math.round(front.y);
-    if (!layer) {
-      context.drawImage(coupe, x, y);
+    const braking = state.player.braking;
+    if (!foreground) {
+      drawCoupe(context, x, y, w, h, braking);
       return;
     }
 
     // Composite the rigid sprite above the pixel grid for subpixel vertical motion.
+    const { player: layer, playerContext } = foreground;
+    if (foreground.braking !== braking) {
+      foreground.braking = braking;
+      playerContext.clearRect(0, 0, layer.width, layer.height);
+      drawCoupe(playerContext, 0, 0, layer.width, layer.height, braking);
+    }
     const amplitude = state.mode === "running" && elevation === 0 ? 0.16 + 0.09 * Math.min(1, state.player.speed / 18) : 0;
     const vibration = Math.sin(state.elapsed * 2 * Math.PI * 10) * amplitude;
     layer.style.left = `${100 * x / width}%`;
@@ -2253,7 +2278,7 @@
     // Scale the pixel art first, then translate the whole layer at display resolution.
     const playerContext = player.getContext("2d");
     playerContext.imageSmoothingEnabled = false;
-    playerContext.drawImage(coupe, 0, 0, player.width, player.height);
+    drawCoupe(playerContext, 0, 0, player.width, player.height, false);
 
     const sparks = document.createElement("canvas");
     sparks.className = "spark-layer";
@@ -2262,7 +2287,7 @@
     sparks.hidden = true;
     sparks.setAttribute("aria-hidden", "true");
     canvas.after(player, sparks);
-    return { player, sparks, sparkContext: sparks.getContext("2d") };
+    return { player, playerContext, braking: false, sparks, sparkContext: sparks.getContext("2d") };
   }
 
   function playerElevation(player) {
@@ -2305,20 +2330,24 @@
     context.imageSmoothingEnabled = false;
     const foreground = createForeground(canvas);
 
-    function draw(current, previous, fraction) {
+    function draw(current, previous, fraction, pullback) {
       const state = previous ? interpolateRenderState(current, previous, fraction) : current;
       const { player } = state;
+      const cinematic = pullback !== undefined;
+      const pull = pullback ?? 0;
+      const cameraDistance = followDistance + 15 * pull;
+      const cameraElevation = cameraHeight + 4.5 * pull;
       const roadAtPlayer = sampleRoad(player.z);
       const camera = {
-        z: player.z - followDistance,
-        center: roadAtPlayer.center - roadAtPlayer.heading * followDistance + player.x * 0.78,
+        z: player.z - cameraDistance,
+        center: roadAtPlayer.center - roadAtPlayer.heading * cameraDistance + player.x * 0.78 - 3.2 * pull,
         heading: roadAtPlayer.heading
       };
       function project(z) {
         const depth = z - camera.z;
         const scale = focalLength / depth;
         const tilt = sampleRoad(z).center - camera.center - camera.heading * depth;
-        return { z, scale, x: width / 2 + tilt * scale, y: horizon + cameraHeight * scale };
+        return { z, scale, x: width / 2 + tilt * scale, y: horizon + cameraElevation * scale };
       }
 
       const poleBounds = new Map();
@@ -2351,17 +2380,51 @@
         context.globalAlpha = 1;
       }
       front.y -= elevation * front.scale;
-      drawPlayerBody(context, foreground?.player, state, front, elevation);
-      if (foreground) {
+      if (foreground) foreground.player.hidden = cinematic;
+      const scale = (followDistance + vehicles.player.length / 2) / (cameraDistance + vehicles.player.length / 2);
+      drawPlayerBody(context, cinematic ? null : foreground, state, front, elevation, scale);
+      if (foreground && !cinematic) {
         const { sparks, sparkContext } = foreground;
         if (!sparks.hidden) sparkContext.clearRect(0, 0, width, height);
         sparks.hidden = !drawContactSparks(sparkContext, state.boss, camera, project);
       } else {
+        if (foreground) foreground.sparks.hidden = true;
         drawContactSparks(context, state.boss, camera, project);
       }
     }
 
-    return { draw, dispose() {
+    function drawEnding(state, time, reducedMotion) {
+      const cut = 3.3;
+      const fade = 0.62;
+      if (time < cut) {
+        const progress = reducedMotion ? 0 : Math.min(1, time / cut);
+        const pull = progress * progress * (3 - 2 * progress);
+        draw({
+          ...state,
+          elapsed: state.elapsed + time,
+          boostTime: 0,
+          player: { ...state.player, speed: 0, braking: time < 1.65 },
+          boss: { ...state.boss, hitFlash: Math.max(0, state.boss.hitFlash - time) }
+        }, null, 0, pull);
+        context.fillStyle = `rgba(42, 26, 34, ${0.17 * pull})`;
+        context.fillRect(0, 0, width, height);
+      } else {
+        if (foreground) {
+          foreground.player.hidden = true;
+          foreground.sparks.hidden = true;
+        }
+        game.endingArt.draw(context, width, height, reducedMotion ? 3 : time - cut);
+      }
+
+      const darkness = Math.max(0, 1 - Math.abs(time - cut) / fade);
+      context.fillStyle = `rgba(9, 12, 15, ${darkness})`;
+      context.fillRect(0, 0, width, height);
+      const bars = Math.round(10 * Math.min(1, time * 5));
+      rectangle(context, "#090c0f", 0, 0, width, bars);
+      rectangle(context, "#090c0f", 0, height - bars, width, bars);
+    }
+
+    return { draw, drawEnding, dispose() {
       foreground?.player.remove();
       foreground?.sparks.remove();
     } };
@@ -2386,6 +2449,7 @@
           }
           scene.draw(state, previous, fraction);
         },
+        drawEnding(state, time, reducedMotion) { scene.drawEnding(state, time, reducedMotion); },
         dispose() { scene?.dispose(); }
       };
     }

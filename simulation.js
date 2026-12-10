@@ -56,7 +56,7 @@
       mode: "ready",
       phase: "approach",
       player: {
-        x: 0, z: 0, speed: 0, steer: 0, offRoad: false, hitTimer: 0, roughTimer: 0, slipTimer: 0,
+        x: 0, z: 0, speed: 0, steer: 0, braking: false, offRoad: false, hitTimer: 0, roughTimer: 0, slipTimer: 0,
         airTime: 0, airHeight: 0, rampUsed: false,
       },
       target: { ...config.target },
@@ -429,6 +429,7 @@
     player.z = split.player.z + (speed - 2) * time;
     player.speed = speed - 2;
     player.steer = 0;
+    player.braking = false;
     player.hitTimer = Math.max(0, split.player.hitTimer - time);
     player.roughTimer = Math.max(0, split.player.roughTimer - time);
     player.slipTimer = Math.max(0, split.player.slipTimer - time);
@@ -485,6 +486,7 @@
     player.hitTimer = Math.max(0, player.hitTimer - duration);
     player.roughTimer = Math.max(0, player.roughTimer - duration);
     player.slipTimer = Math.max(0, player.slipTimer - duration);
+    player.braking = input.brake > 0;
     drive(player, input, duration, speedBonus, config);
     const airborneStep = advanceRamp(state, previousX, previousZ, duration);
     state.boostTime = Math.max(0, state.boostTime - duration);

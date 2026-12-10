@@ -464,10 +464,48 @@
     return track;
   }
 
-  const cutsceneMusic = {
+  const cutsceneBuffers = {
     approach3: makeApproach3,
     finalBoss: makeFinalBoss,
+    ending: makeEnding,
   };
+
+  function* makeEnding(context) {
+    const duration = 7.5;
+    const buffer = context.createBuffer(1, Math.round(duration * sampleRate), sampleRate);
+    const samples = buffer.getChannelData(0);
+    const noise = noiseGenerator(0x74ab39);
+    let rumble = 0;
+    write(samples, 0, 1.1, 0.26, (time, position) => {
+      rumble += (noise() - rumble) * 0.11;
+      const motor = Math.sin(tau * (57 * time - 14 * time * time));
+      return (0.74 * motor + 0.36 * rumble) * Math.sin(Math.PI * position) * Math.exp(-time * 3);
+    });
+    yield;
+
+    const changes = [
+      [0.19, 2.3, [37, 49, 56, 64]],
+      [1.73, 2.63, [33, 45, 57, 64]],
+      [3.49, 4.01, [40, 52, 59, 66, 68]],
+    ];
+    for (const [at, length, chord] of changes) {
+      for (const [index, note] of chord.entries()) {
+        const voice = stringPad(note);
+        write(samples, at, length, index === 0 ? 0.105 : 0.059, (time, position) =>
+          voice(time, position) * (1 - 0.84 * position));
+        yield;
+      }
+    }
+
+    const motif = [[0.88, 68, 0.67], [1.56, 71, 0.48], [2.03, 73, 0.93], [3.08, 71, 0.58], [3.64, 68, 0.71], [4.5, 64, 1.33]];
+    for (const [at, note, length] of motif) {
+      write(samples, at, length, 0.105, breathFlute(note, noise));
+      write(samples, at + 0.28, length * 1.22, 0.027, breathFlute(note, noise));
+      write(samples, at + 0.05, length, 0.043, pickedString(note - 12));
+      yield;
+    }
+    return buffer;
+  }
 
   function makeCue(context, event) {
     const duration = {
@@ -606,7 +644,7 @@
     let bossPhase = 1;
     let muted = false;
     let unavailable = false;
-    const pendingMusic = {};
+    const pendingBuffers = {};
     const cues = new Map();
     const cueVoices = new Set();
 
@@ -682,22 +720,22 @@
       running.score = voice;
     }
 
-    function buildMusic(kind, complete = true) {
-      if (tracks[kind]) return;
-      if (kind === "approach2") {
-        tracks[kind] = makeApproach2(context);
-        return;
-      }
-      // Prepare each new score across the cutscene frames before the chase resumes.
-      const builder = pendingMusic[kind] ??= cutsceneMusic[kind](context);
+    // Prepare new scores in cutscene frames so synthesis stays off the first driving or ending frame.
+    function buildBuffer(kind, complete) {
+      const builder = pendingBuffers[kind] ??= cutsceneBuffers[kind](context);
       let progress;
       do {
         progress = builder.next();
       } while (complete && !progress.done);
-      if (progress.done) {
-        tracks[kind] = progress.value;
-        delete pendingMusic[kind];
-      }
+      if (!progress.done) return null;
+      delete pendingBuffers[kind];
+      return progress.value;
+    }
+
+    function buildMusic(kind, complete = true) {
+      if (tracks[kind]) return;
+      const track = kind === "approach2" ? makeApproach2(context) : buildBuffer(kind, complete);
+      if (track) tracks[kind] = track;
     }
 
     function changeMusic(kind) {
@@ -810,11 +848,17 @@
         startTransport();
         if (transport && transport.score.kind !== kind) changeMusic(kind);
       } else {
-        const fadingOut = mode === "transition" || mode === "detaching";
+        const fadingOut = mode === "transition" || mode === "detaching" || mode === "ending";
         stopTransport(mode === "paused", fadingOut ? crossfade : 0.03);
         if (tracks && stageIndex === 2) {
           if (mode === "transition") buildMusic("approach3", false);
-          if (mode === "detaching") buildMusic("finalBoss", false);
+          if (mode === "detaching") {
+            buildMusic("finalBoss", false);
+            if (tracks.finalBoss && !cues.has("ending")) {
+              const ending = buildBuffer("ending", false);
+              if (ending) cues.set("ending", ending);
+            }
+          }
         }
         if (mode === "paused" || mode === "ready") clearCues();
       }
@@ -836,7 +880,7 @@
 
     function play(event) {
       if (!context || muted || mode === "paused" || mode === "ready") return;
-      if (!cues.has(event)) cues.set(event, makeCue(context, event));
+      if (!cues.has(event)) cues.set(event, event === "ending" ? buildBuffer(event, true) : makeCue(context, event));
       const buffer = cues.get(event);
       if (!buffer) return;
       const now = context.currentTime;
