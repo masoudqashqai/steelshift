@@ -15,7 +15,7 @@ function runup({ speed = 68, x = 3, stageIndex = 1, offset = 0.1 } = {}) {
   }
   const game = context.window.Steelshift;
   const config = game.stages[stageIndex];
-  const ramp = game.stages[1].ramp;
+  const ramp = config.ramp ?? game.stages[1].ramp;
   const lip = ramp.z + ramp.length / 2;
   const state = game.simulation.createState(() => 1, stageIndex);
   Object.assign(state, { mode: "running", trucks: [], traffic: [], boostPads: [], hazards: [] });
@@ -30,34 +30,36 @@ function runup({ speed = 68, x = 3, stageIndex = 1, offset = 0.1 } = {}) {
   return { game, config, ramp, lip, state, tick, land };
 }
 
-test("the Stage2 ramp clears the whole intersection and lands once at eligible speeds", () => {
-  for (const speed of [48, 68, 80]) {
-    const { state, config, ramp, lip, tick } = runup({ speed });
-    const from = state.player.z;
-    tick();
-    assert.ok(state.events.includes("rampLaunch"));
-    assert.ok(state.player.airTime > 0);
-    const launchAt = dt * (lip - from) / (state.player.z - from);
-    const launchSpeed = state.player.speed;
-    let peak = state.player.airHeight;
-    for (let frame = 0; frame < 180 && !state.events.includes("rampLand"); frame += 1) {
-      assert.equal(state.player.speed, launchSpeed, "air speed must stay steady");
-      if (Math.abs(state.player.z - config.junction.z) < config.junction.length / 2) {
-        assert.ok(state.player.airHeight > 0.6, "the car must visibly clear the crossing");
-      }
+for (const stageIndex of [1, 2]) {
+  test(`the Stage ${stageIndex + 1} ramp clears the whole intersection and lands once at eligible speeds`, () => {
+    for (const speed of [48, 68, 80]) {
+      const { state, config, ramp, lip, tick } = runup({ speed, stageIndex });
+      const from = state.player.z;
       tick();
-      peak = Math.max(peak, state.player.airHeight);
+      assert.ok(state.events.includes("rampLaunch"));
+      assert.ok(state.player.airTime > 0);
+      const launchAt = dt * (lip - from) / (state.player.z - from);
+      const launchSpeed = state.player.speed;
+      let peak = state.player.airHeight;
+      for (let frame = 0; frame < 180 && !state.events.includes("rampLand"); frame += 1) {
+        assert.equal(state.player.speed, launchSpeed, "air speed must stay steady");
+        if (Math.abs(state.player.z - config.junction.z) < config.junction.length / 2) {
+          assert.ok(state.player.airHeight > 0.6, "the car must visibly clear the crossing");
+        }
+        tick();
+        peak = Math.max(peak, state.player.airHeight);
+      }
+      assert.ok(Math.abs((state.elapsed - launchAt) - ramp.airTime) <= dt + 1e-8);
+      assert.ok(Math.abs(peak - ramp.height) < 0.003);
+      assert.equal(state.player.airHeight, 0);
+      assert.equal(state.player.airTime, 0);
+      assert.ok(state.player.z - config.vehicles.player.length / 2 > config.junction.z + config.junction.length / 2);
+      for (let frame = 0; frame < 15; frame += 1) tick();
+      assert.equal(state.events.filter((event) => event === "rampLaunch").length, 1);
+      assert.equal(state.events.filter((event) => event === "rampLand").length, 1);
     }
-    assert.ok(Math.abs((state.elapsed - launchAt) - ramp.airTime) <= dt + 1e-8);
-    assert.ok(Math.abs(peak - ramp.height) < 0.003);
-    assert.equal(state.player.airHeight, 0);
-    assert.equal(state.player.airTime, 0);
-    assert.ok(state.player.z - config.vehicles.player.length / 2 > config.junction.z + config.junction.length / 2);
-    for (let frame = 0; frame < 15; frame += 1) tick();
-    assert.equal(state.events.filter((event) => event === "rampLaunch").length, 1);
-    assert.equal(state.events.filter((event) => event === "rampLand").length, 1);
-  }
-});
+  });
+}
 
 test("launch needs enough speed and a body aligned with the ramp", () => {
   for (const options of [{ speed: 47 }, { x: 1.6 }, { x: 4.4 }]) {

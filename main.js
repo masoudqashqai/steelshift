@@ -37,15 +37,19 @@
   const resultBest = byId("result-best");
   const interlude = byId("interlude");
   const radioCard = byId("interlude-radio");
+  const radioCaption = byId("radio-caption");
+  const radioMessage = byId("radio-message");
   const arrivalCard = byId("interlude-arrival");
+  const arrivalStage = byId("arrival-stage");
   const arrivalTitle = byId("arrival-title");
   const arrivalLocation = byId("arrival-location");
   const interludeBlack = byId("interlude-black");
+  const splitCaption = byId("split-caption");
 
   const panels = {
     ready: ["Pursuit ready", "", "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
-    won: ["Mission complete", "Both targets have stopped.", "Run again", "Space"],
+    won: ["Mission complete", "All three targets have stopped.", "Run again", "Space"],
     lost: ["Mission failed", "The target reached the exit before engagement.", "Retry chase", "Space"],
   };
 
@@ -53,12 +57,16 @@
   const kmhPerMeterPerSecond = 3.6;
   const speedLabels = { air: "Airborne", boost: "Boost", slow: "Slow" };
   const soundKey = "steelshift.soundMuted";
-  const bestKeys = ["steelshift.v1.6.bestTime", "steelshift.v2.mahshahr.bestTime"];
+  const bestKeys = ["steelshift.v1.6.bestTime", "steelshift.v2.mahshahr.bestTime", "steelshift.v3.maroun.bestTime"];
   const bestTimes = bestKeys.map((key) => {
     const time = Number(readPreference(key));
     return Number.isFinite(time) && time > 0 ? time : Infinity;
   });
   const interludeTiming = { radio: 0.4, fade: 3.2, swap: 3.85, reveal: 4.05, clear: 4.7, drive: 5.55 };
+  const dispatches = [
+    ["Steelworks target stopped.", "Second car spotted at Petrochemical Unit 2. Head for Mahshahr."],
+    ["Terminal target stopped.", "An oil tanker fled toward Gachsaran. Intercept it above the Maroun River."],
+  ];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scene = renderer.create(canvas);
   const sound = audio.create();
@@ -67,7 +75,9 @@
   let stage = stages[0];
   let muted = readPreference(soundKey) === "1";
   let healthPips;
+  let shownHealth;
   let interludeTime = 0;
+  let nextStageIndex = 0;
   let previousTime = null;
   let previousPose = null;
   let accumulated = 0;
@@ -102,8 +112,6 @@
     stageLocation.textContent = stage.location;
     screen.setAttribute("aria-label", `${stage.title} pursuit`);
     canvas.setAttribute("aria-label", `Rear view of the S-91 GT on ${stage.title}`);
-    healthPips = Array.from({ length: stage.encounter.health }, () => document.createElement("span"));
-    healthBar.replaceChildren(...healthPips);
     shownPhase = undefined;
   }
 
@@ -125,7 +133,7 @@
       interludeTime = Math.max(interludeTime, interludeTiming.fade);
       return;
     }
-    if (state.mode === "running" || state.mode === "paused") return;
+    if (state.mode === "running" || state.mode === "paused" || state.mode === "detaching") return;
     sound.unlock();
     sound.begin();
     const stageIndex = state.mode === "won" ? 0 : state.stageIndex;
@@ -143,6 +151,10 @@
 
   function beginInterlude() {
     recordWin();
+    nextStageIndex = state.stageIndex + 1;
+    const [caption, message] = dispatches[state.stageIndex];
+    radioCaption.textContent = caption;
+    radioMessage.textContent = message;
     state.mode = "transition";
     controls.clear();
     interludeTime = 0;
@@ -159,10 +171,11 @@
     if (showRadio && radioCard.hidden && interludeTime < fade) sound.play("relay");
     radioCard.hidden = !showRadio;
 
-    if (interludeTime >= swap && state.stageIndex === 0) {
-      state = simulation.createState(Math.random, 1);
+    if (interludeTime >= swap && state.stageIndex !== nextStageIndex) {
+      state = simulation.createState(Math.random, nextStageIndex);
       state.mode = "transition";
       updateStage();
+      arrivalStage.textContent = `Stage ${nextStageIndex + 1}`;
       arrivalTitle.textContent = stage.title;
       arrivalLocation.textContent = stage.location;
       arrivalCard.hidden = false;
@@ -174,7 +187,7 @@
     interludeBlack.style.opacity = reducedMotion.matches ? Number(interludeTime >= swap && interludeTime < reveal) : darkness;
 
     // Let the stopped target smoke during the radio dispatch while the score stays final.
-    const pose = state.stageIndex === 0 ? {
+    const pose = state.stageIndex !== nextStageIndex ? {
       ...state,
       elapsed: state.elapsed + interludeTime,
       boss: { ...state.boss, hitFlash: Math.max(0, state.boss.hitFlash - interludeTime) },
@@ -221,11 +234,12 @@
     accumulated = 0;
   }
 
-  function capturePose({ player, target, trucks, traffic, elapsed }) {
+  function capturePose({ player, target, trailer, trucks, traffic, elapsed }) {
     const position = ({ x, z }) => ({ x, z });
     return {
       player: { ...position(player), airHeight: player.airHeight },
       target: position(target),
+      trailer: trailer && position(trailer),
       trucks: trucks.map(position),
       traffic: traffic.map(position),
       elapsed
@@ -246,7 +260,8 @@
     resultBest.parentElement.hidden = !isWin;
     screen.classList.toggle("is-won", isWin);
     screen.classList.toggle("is-lost", isLoss);
-    screen.classList.toggle("is-transition", shownMode === "transition");
+    screen.classList.toggle("is-transition", shownMode === "transition" || shownMode === "detaching");
+    splitCaption.hidden = shownMode !== "detaching";
     resultIcon.hidden = !isResult;
     resultRecord.hidden = !isRecord;
     resultRecord.textContent = isRecord ? "New best" : "";
@@ -264,7 +279,9 @@
     action.setAttribute("aria-keyshortcuts", isPaused ? "Escape" : "Space");
 
     if (isResult) {
-      resultHits.textContent = `${health - state.boss.hp} / ${health}`;
+      const totalHealth = health + (stage.encounter.secondPhase?.health ?? 0);
+      const hits = (state.boss.phase === 2 ? totalHealth : health) - state.boss.hp;
+      resultHits.textContent = `${hits} / ${totalHealth}`;
       resultTime.textContent = `${state.elapsed.toFixed(2)} s`;
       if (isWin) resultBest.textContent = `${bestTime.toFixed(2)} s`;
       action.focus({ preventScroll: true });
@@ -281,7 +298,7 @@
 
   function updateHud() {
     const { boss, player, target } = state;
-    const { health } = stage.encounter;
+    const { health } = boss.phase === 2 ? stage.encounter.secondPhase : stage.encounter;
     const isBoss = state.phase === "boss";
     const isResult = state.mode === "won" || state.mode === "lost";
     const targetGap = target.z - player.z;
@@ -317,11 +334,17 @@
       return;
     }
 
+    if (shownHealth !== health) {
+      shownHealth = health;
+      healthPips = Array.from({ length: health }, () => document.createElement("span"));
+      healthBar.replaceChildren(...healthPips);
+    }
     healthReading.textContent = `${boss.hp} / ${health}`;
     healthPips.forEach((pip, index) => pip.classList.toggle("filled", index < boss.hp));
     hudHealth.classList.toggle("is-critical", boss.hp <= 1);
     hudHealth.classList.toggle("is-hit", boss.hitFlash > 0);
-    const engagementMessage = state.stageIndex === 0 ? "Boss engaged" : stage.bossName;
+    const engagementMessage = boss.phase === 2 ? "Catch the cab" :
+      state.stageIndex === 0 ? "Boss engaged" : stage.bossName;
     let cue = boss.engagedCue > 0 ? engagementMessage : "";
     if (boss.warning < 0) cue = "← Swerve left";
     if (boss.warning > 0) cue = "Swerve right →";
@@ -343,7 +366,7 @@
     const turning = brake * 0.64 + steeringLoad * 0.78;
     const scrub = player.airHeight > 0 ? 0 :
       speedFactor * Math.min(1, Math.max(player.offRoad || player.slipTimer > 0 ? 0.72 : 0, turning));
-    sound.setScene(state.mode, state.phase, state.stageIndex);
+    sound.setScene(state.mode, state.phase, state.stageIndex, state.boss.phase);
     sound.update({ speed: player.speed, throttle, scrub, offRoad: player.offRoad });
     for (const event of state.events.splice(0)) sound.play(event);
   }
@@ -353,6 +376,17 @@
     previousTime = time;
     if (state.mode === "transition") {
       if (!document.hidden) advanceInterlude(delta);
+    } else if (state.mode === "detaching") {
+      if (!document.hidden) {
+        simulation.step(state, controls.drive, delta);
+        const caption = state.trailer ? "Trailer detached. Stay on the cab." : "The tanker coupling is failing.";
+        if (splitCaption.textContent !== caption) splitCaption.textContent = caption;
+        if (state.mode === "running") resetFrameClock();
+        scene.draw(state);
+        updateHud();
+        updatePanel();
+        updateAudio();
+      }
     } else if (state.mode === "running") {
       accumulated += delta;
       while (accumulated >= step && state.mode === "running") {
@@ -366,7 +400,8 @@
           break;
         }
       }
-      if (state.mode === "won" && state.stageIndex === 0) beginInterlude();
+      if (state.mode === "won" && state.stageIndex < stages.length - 1) beginInterlude();
+      if (state.mode === "detaching") splitCaption.textContent = "The tanker coupling is failing.";
       if (previousPose && state.mode === "running") {
         scene.draw(state, previousPose, accumulated / step);
       } else {

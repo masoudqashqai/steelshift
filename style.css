@@ -215,6 +215,19 @@ canvas:focus { outline: none; }
 
 .screen.is-transition .hud { visibility: hidden; }
 
+.split-caption {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: clamp(5px, 1.65cqw, 12px) 2cqw;
+  border-top: 1px solid #79988a7a;
+  background: #101615f5;
+  color: #fff0d6;
+  font-size: clamp(9px, 2.65cqw, 19px);
+  text-align: center;
+  pointer-events: none;
+}
+
 .interlude {
   position: absolute;
   z-index: 2;

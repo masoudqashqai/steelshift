@@ -4,20 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171d1d">
-  <title>Steelshift V2.1 · Khuzestan Pursuit</title>
+  <title>Steelshift V3 · Khuzestan Pursuit</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="config.js?v=2.1" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="config.js?v=3" defer></script>
   <script src="input.js" defer></script>
-  <script src="simulation.js?v=2.1" defer></script>
-  <script src="renderer.js?v=2.1" defer></script>
-  <script src="audio.js?v=2.1" defer></script>
-  <script src="main.js?v=2.1" defer></script>
+  <script src="simulation.js?v=3" defer></script>
+  <script src="tanker-art.js?v=3" defer></script>
+  <script src="renderer.js?v=3" defer></script>
+  <script src="audio.js?v=3" defer></script>
+  <script src="main.js?v=3" defer></script>
 </head>
 <body>
   <main class="cabinet">
     <header class="masthead">
-      <h1>Steelshift<span class="version">V2.1</span></h1>
+      <h1>Steelshift<span class="version">V3</span></h1>
       <div class="stage">
         <p id="stage-name">Slab Yard Bypass</p>
         <p id="stage-location">Khuzestan</p>
@@ -69,17 +70,18 @@
       <div class="interlude" id="interlude" hidden>
         <div class="interlude-radio" id="interlude-radio" role="status" hidden>
           <p class="interlude-kicker">Radio dispatch</p>
-          <p class="interlude-caption">Steelworks target stopped.</p>
-          <p>Second car spotted at Petrochemical Unit 2. Head for Mahshahr.</p>
+          <p class="interlude-caption" id="radio-caption"></p>
+          <p id="radio-message"></p>
           <p class="interlude-skip"><kbd>Space</kbd> Continue</p>
         </div>
         <div class="interlude-arrival" id="interlude-arrival" role="status" hidden>
-          <p class="interlude-kicker">Stage 2</p>
-          <p class="interlude-title" id="arrival-title">Khor Musa Terminal</p>
-          <p id="arrival-location">Mahshahr, Khuzestan</p>
+          <p class="interlude-kicker" id="arrival-stage"></p>
+          <p class="interlude-title" id="arrival-title"></p>
+          <p id="arrival-location"></p>
         </div>
         <div class="interlude-black" id="interlude-black" aria-hidden="true"></div>
       </div>
+      <p class="split-caption" id="split-caption" role="status" hidden></p>
     </section>
 
     <footer class="controls" aria-label="Game controls">

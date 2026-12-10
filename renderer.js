@@ -5,6 +5,7 @@
   function createStageRenderer(stage) {
   const config = { ...game.config, ...stage };
   const coastal = config.scenery === "terminal";
+  const zagros = config.scenery === "zagros";
   const { width, height, roadHalfWidth, segmentLength, segments, length, engagementDeadline, vehicles, encounter } = config;
   const horizon = 104;
   const focalLength = 154;
@@ -156,7 +157,8 @@
   }
 
   const targetBumperRow = coastal ? 25 : 20;
-  const targetCars = coastal ? makeTerminalBoss() : Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(42, 23, (box, poly) => {
+  const tankerArt = encounter.secondPhase && game.makeTankerArt(makeArt, encounter.health, encounter.secondPhase.health);
+  const targetCars = tankerArt ? [] : coastal ? makeTerminalBoss() : Array.from({ length: encounter.health + 1 }, (_, damage) => makeArt(42, 23, (box, poly) => {
     const disabled = damage === encounter.health;
     const wear = damage / encounter.health;
     const leftDamage = wear >= 0.2;
@@ -835,6 +837,137 @@
       terminalSign: billboard("پایانه نفتی"), mahshahrSign: billboard("ماهشهر", "#306f76") };
   }
 
+  function makeZagrosScenery() {
+    function marker(farsi, english) {
+      const art = makeArt(156, 81, (box, poly) => {
+        poly("#927751", 3, 78, 40, 74, 133, 74, 155, 80, 16, 81);
+        for (const x of [23, 126]) {
+          box("#485e56", x, 27, 6, 51);
+          box("#9a9b79", x, 30, 2, 44);
+        }
+        box("#263d3d", 0, 0, 156, 54);
+        box("#d8c99e", 2, 2, 152, 49);
+        box("#365c50", 4, 4, 148, 45);
+        box("#93ab88", 11, 29, 134, 1);
+      });
+      labelScene(art, farsi, 7, 5, 142, 19);
+      const context = art.getContext("2d");
+      context.direction = "ltr";
+      context.font = "bold 12px monospace";
+      context.fillStyle = "#f4e3b4";
+      context.fillText(english, 78, 40, 135);
+      return art;
+    }
+
+    const derrick = makeArt(92, 161, (box, poly) => {
+      poly("#a38759", 0, 156, 19, 146, 78, 146, 92, 155, 86, 161, 8, 161);
+      box("#504b45", 5, 144, 82, 10);
+      box("#ccb588", 6, 143, 80, 3);
+      const legs = (y) => [29 - (y - 10) * 0.13, 44 + (y - 10) * 0.16];
+      for (let y = 16; y < 141; y += 14) {
+        const [left, right] = legs(y);
+        const [lowerLeft, lowerRight] = legs(y + 14);
+        const brace = Math.floor(y / 14) % 3 === 1 ? "#ae663f" : "#6e7771";
+        box("#605d55", left, y, right - left, 2);
+        poly(brace, left, y, left + 2, y, lowerRight, y + 14, lowerRight - 2, y + 14);
+        poly(brace, right - 2, y, right, y, lowerLeft + 2, y + 14, lowerLeft, y + 14);
+      }
+      poly("#5b5550", 11, 145, 28, 9, 33, 9, 16, 145);
+      poly("#704f43", 63, 145, 42, 9, 47, 9, 69, 145);
+      for (const y of [12, 49, 87, 124]) {
+        const [left, right] = legs(y);
+        poly("#c47e50", left - 0.5, y, left + 2, y, left + 0.5, y + 10, left - 2, y + 10);
+        poly("#ce8350", right, y, right + 3, y, right + 4.5, y + 10, right + 1.5, y + 10);
+      }
+      box("#393d39", 24, 6, 25, 4);
+      box("#d2b380", 24, 5, 25, 2);
+      box("#524845", 32, 1, 8, 4);
+      box("#e9834b", 35, 0, 2, 2);
+      box("#474640", 36, 10, 1, 119);
+      box("#5e6459", 26, 82, 23, 4);
+      box("#b47e54", 27, 82, 21, 1);
+      box("#77604e", 10, 133, 17, 11);
+      box("#c2a171", 10, 132, 17, 3);
+      box("#a59973", 65, 123, 24, 21);
+      box("#ded0a0", 63, 121, 27, 3);
+      box("#4c6660", 69, 127, 15, 5);
+      box("#859b79", 70, 127, 13, 1);
+      box("#6c6d55", 76, 136, 8, 8);
+    });
+
+    const dam = makeArt(202, 132, (box, poly) => {
+      // Rockfill embankment, an open spillway and the powerhouse downriver.
+      poly("#a99573", 0, 87, 13, 63, 34, 55, 50, 42, 71, 34, 123, 31, 159, 20, 180, 23, 202, 43, 202, 130, 0, 131);
+      poly("#659b8c", 1, 75, 43, 61, 71, 59, 105, 41, 143, 36, 169, 40, 178, 52, 136, 57, 78, 75, 25, 83);
+      poly("#9bc3a5", 8, 76, 43, 65, 85, 61, 95, 57, 71, 65, 43, 68);
+      poly("#bcad88", 6, 88, 85, 53, 162, 46, 187, 83, 169, 96, 142, 112, 52, 116);
+      poly("#91856d", 22, 97, 90, 60, 164, 52, 173, 64, 86, 75, 39, 101);
+      poly("#c2ad84", 33, 107, 89, 77, 176, 67, 181, 73, 91, 83, 43, 110);
+      poly("#9e8d70", 48, 113, 90, 91, 181, 78, 185, 84, 144, 103, 91, 110);
+      poly("#d9c59e", 7, 87, 84, 52, 161, 45, 166, 49, 86, 57, 11, 91);
+      poly("#686253", 15, 86, 84, 54, 158, 47, 160, 49, 85, 56, 20, 87);
+      for (let i = 0; i < 24; i++) {
+        const x = 26 + i * 6;
+        const base = x < 82 ? 91 - (x - 26) * 0.46 : 65 - (x - 82) * 0.09;
+        box(i % 2 ? "#887d63" : "#d3bb90", x, base + i % 4 * 4, 3 + i % 3 * 3, 1);
+        box("#b9a17c", x + 3, base + 16 + i % 3 * 4, 5, 1);
+      }
+      poly("#d5c6a5", 139, 43, 158, 43, 168, 70, 192, 91, 180, 108, 157, 83);
+      poly("#506f6b", 144, 47, 154, 46, 166, 73, 185, 94, 179, 101, 160, 81);
+      poly("#b0d1b3", 148, 48, 152, 49, 164, 75, 182, 96, 179, 97, 162, 79);
+      poly("#e2ddba", 154, 51, 156, 52, 169, 79, 181, 91, 171, 83, 163, 75);
+      for (const x of [141, 153]) {
+        box("#65746a", x, 33, 3, 19);
+        box("#c8c0a3", x, 33, 1, 17);
+      }
+      box("#d2c49f", 138, 30, 22, 5);
+      poly("#689e88", 163, 104, 189, 96, 202, 103, 202, 132, 120, 132, 140, 123);
+      poly("#a0c6a8", 170, 105, 192, 101, 198, 104, 170, 111, 152, 122, 145, 123);
+      for (const [x, y] of [[95, 78], [123, 74]]) {
+        poly("#596354", x - 5, y + 20, x - 1, y, x + 1, y, x + 5, y + 20,
+          x + 3, y + 20, x, y + 4, x - 3, y + 20);
+        box("#596354", x - 7, y + 3, 14, 2);
+        box("#596354", x - 5, y + 8, 10, 2);
+        box("#777c62", x - 3, y + 14, 6, 1);
+      }
+      poly("#6a6e59", 101, 82, 109, 83, 117, 78, 118, 79, 109, 84, 101, 83);
+      box("#83745d", 87, 102, 53, 21);
+      box("#dbc39a", 86, 98, 53, 22);
+      poly("#8b8b73", 82, 99, 91, 91, 130, 91, 141, 98);
+      for (const x of [91, 103, 115, 127]) {
+        box("#506864", x, 103, 7, 6);
+        box("#9aaf91", x, 103, 6, 1);
+      }
+      box("#5f7161", 118, 112, 9, 8);
+      box("#ac8e65", 87, 119, 53, 4);
+    });
+
+    const oak = makeArt(48, 42, (box, poly) => {
+      box("#9d885e", 8, 40, 35, 2);
+      poly("#695442", 20, 40, 23, 22, 16, 16, 19, 15, 25, 23, 30, 14, 33, 15, 28, 28, 25, 41);
+      poly("#525e46", 2, 21, 8, 13, 13, 10, 18, 3, 24, 4, 29, 0, 36, 4, 38, 9, 45, 12, 48, 21, 42, 27, 34, 26, 31, 31, 21, 29, 14, 32, 7, 27, 0, 25);
+      poly("#758054", 4, 20, 11, 13, 15, 12, 19, 6, 25, 6, 29, 3, 36, 6, 37, 11, 29, 12, 24, 16, 16, 15, 11, 20);
+      poly("#8c8957", 25, 11, 31, 7, 37, 8, 37, 13, 43, 15, 46, 20, 39, 23, 34, 20, 26, 22, 21, 19);
+      poly("#626f48", 3, 23, 14, 22, 20, 17, 28, 20, 24, 26, 16, 28, 6, 27);
+    });
+
+    const limestone = makeArt(114, 55, (box, poly) => {
+      poly("#947854", 0, 53, 10, 39, 24, 34, 33, 18, 46, 16, 61, 4, 78, 0, 94, 16, 102, 33, 114, 49, 108, 55, 0, 55);
+      poly("#cfac7d", 3, 49, 14, 38, 27, 34, 34, 20, 49, 18, 62, 6, 78, 2, 93, 18, 104, 39, 79, 27, 53, 39, 30, 43, 17, 52);
+      poly("#b79068", 20, 51, 38, 40, 61, 32, 80, 24, 94, 31, 108, 43, 105, 50, 90, 37, 79, 35, 54, 44, 35, 47, 29, 53);
+      poly("#e0c397", 16, 42, 34, 29, 52, 26, 68, 16, 90, 17, 94, 23, 68, 20, 51, 30, 30, 35, 24, 42);
+      box("#746849", 28, 51, 9, 2);
+      box("#8f8456", 82, 46, 14, 2);
+    });
+
+    return {
+      derrick, dam, oak, limestone,
+      gachsaran: marker("\u06af\u0686\u0633\u0627\u0631\u0627\u0646", "GACHSARAN"),
+      bridge: marker("\u067e\u0644 \u0645\u0627\u0631\u0648\u0646", "MAROUN BRIDGE"),
+      hydro: marker("\u0633\u062f \u0645\u0627\u0631\u0648\u0646", "MAROUN DAM")
+    };
+  }
+
   const entrance = labelScene(makeArt(174, 87, (box, poly) => {
     poly("#ac8e68", 0, 81, 31, 64, 158, 66, 174, 77, 165, 86, 0, 86);
     poly("#806752", 12, 77, 43, 69, 173, 75, 171, 82, 26, 85);
@@ -1031,9 +1164,10 @@
   const roadside = [];
   const poles = [];
   const terminal = coastal ? makeTerminalScenery() : null;
+  const bridge = zagros ? config.bridge : null;
   function place(art, x, z, meters, smooth = false) {
-    if (coastal && config.junction && Math.abs(z - config.junction.z) < config.junction.length / 2 + 1.5 &&
-        (art === terminal.salt || art === stone || art === scrub || art === gravel)) return;
+    if (config.junction && Math.abs(z - config.junction.z) < config.junction.length / 2 + 1.5 &&
+        (art === terminal?.salt || art === stone || art === scrub || art === gravel)) return;
     roadside.push({ art, x, z, meters, smooth });
   }
   function placeAnimated(frames, x, z, meters, rate) {
@@ -1041,7 +1175,41 @@
   }
 
   const hazardSigns = { slag: makeHazardSign("slag"), repair: makeHazardSign("repair") };
-  if (!coastal) {
+  if (zagros) {
+    const scenery = makeZagrosScenery();
+    place(scenery.gachsaran, 16, 110, 17, true);
+    place(scenery.derrick, -33, 225, 21);
+    place(scenery.derrick, -50, 283, 17);
+    place(scenery.limestone, 45, 277, 67);
+    if (bridge) {
+      place(scenery.bridge, 13, bridge.z - bridge.length / 2 - 62, 16, true);
+    }
+    for (const { type, z } of config.landmarks ?? []) {
+      if (type === "dam") {
+        place(scenery.dam, 85, z, 133);
+        place(scenery.hydro, -14, z - 11, 17, true);
+      }
+      if (type === "derrick") {
+        const side = z > 2200 ? -1 : 1;
+        place(scenery.derrick, side * 29, z, 22);
+        place(scenery.derrick, side * 49, z + 66, 19);
+        place(scenery.derrick, side * 69, z + 112, 16);
+      }
+    }
+    for (let z = 398, index = 0; z < length; z += 230, index++) {
+      if (bridge && Math.abs(z - bridge.z) < bridge.length / 2 + 160) continue;
+      const side = index % 2 ? -1 : 1;
+      place(scenery.oak, side * 15, z, 7.3);
+      place(scenery.oak, -side * 24, z + 44, 9.5);
+      place(scenery.oak, side * 30, z + 107, 6);
+      if (index % 2 === 0) place(scenery.limestone, side * 51, z + 143, 63);
+      if (z > 3000 && index % 4 === 1) place(scenery.derrick, -side * 47, z + 159, 20);
+    }
+    place(exitGantry, 0, engagementDeadline, 18.2);
+    for (const { type, x, z, length: span } of config.hazards) {
+      place(hazardSigns[type] ?? hazardSigns.repair, Math.sign(x) * 9.5, z - span / 2 - 67, 2.6);
+    }
+  } else if (!coastal) {
   place(entrance, 22, 222, 29, true);
   place(tank, 45, 277, 11);
   place(tank, 54, 300, 10);
@@ -1101,23 +1269,6 @@
     placeAnimated(terminal.flares, 54, 1180, 10, 7);
     placeAnimated(terminal.flares, 66, 1220, 8, 8);
     place(terminal.unitSign, -20, 1420, 24, true);
-    if (config.ramp) {
-      const jumpSign = makeArt(38, 67, (box, poly) => {
-        box("#ae9c73", 14, 64, 10, 3);
-        box("#5a7470", 17, 26, 4, 39);
-        box("#bac3a4", 17, 29, 1, 33);
-        poly("#3d5d61", 19, 0, 38, 19, 19, 38, 0, 19);
-        poly("#e9c477", 19, 3, 35, 19, 19, 35, 3, 19);
-        poly("#3d5960", 8, 25, 16, 25, 26, 19, 30, 19, 30, 28, 8, 28);
-        poly("#355761", 11, 19, 13, 14, 21, 12, 24, 15, 25, 19);
-        box("#f0d998", 14, 14, 6, 2);
-        box("#2b4650", 12, 19, 3, 3);
-        box("#2b4650", 21, 17, 3, 3);
-        box("#355761", 24, 9, 6, 2);
-        poly("#355761", 30, 8, 33, 12, 27, 13);
-      });
-      place(jumpSign, 9.5, config.ramp.z - 74, 3.1);
-    }
     place(terminal.refinery, -35, 1550, 43, true);
     place(terminal.pipes, -29, 1660, 34);
     place(terminal.rigSign, 19, 1780, 23, true);
@@ -1156,6 +1307,27 @@
     }
   }
 
+  if (config.ramp) {
+    const jumpSign = makeArt(38, 67, (box, poly) => {
+      box("#ae9c73", 14, 64, 10, 3);
+      box("#5a7470", 17, 26, 4, 39);
+      box("#bac3a4", 17, 29, 1, 33);
+      poly("#3d5d61", 19, 0, 38, 19, 19, 38, 0, 19);
+      poly("#e9c477", 19, 3, 35, 19, 19, 35, 3, 19);
+      poly("#3d5960", 8, 25, 16, 25, 26, 19, 30, 19, 30, 28, 8, 28);
+      poly("#355761", 11, 19, 13, 14, 21, 12, 24, 15, 25, 19);
+      box("#f0d998", 14, 14, 6, 2);
+      box("#2b4650", 12, 19, 3, 3);
+      box("#2b4650", 21, 17, 3, 3);
+      box("#355761", 24, 9, 6, 2);
+      poly("#355761", 30, 8, 33, 12, 27, 13);
+    });
+    const start = config.ramp.z - config.ramp.length / 2;
+    const side = Math.sign(config.ramp.x) || 1;
+    place(jumpSign, side * 10, start - 75, 3.3);
+    place(jumpSign, side * 9.5, start - 29, 2.7);
+  }
+
   let seed = 91;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -1163,6 +1335,7 @@
   }
 
   for (let z = 8; z < length + 40; z += 9) {
+    if (bridge && Math.abs(z + 4 - bridge.z) < bridge.length / 2 + 12) continue;
     for (const side of [-1, 1]) {
       const x = side * (roadHalfWidth + 1.8 + random() * 20);
       const art = coastal ? (random() < 0.83 ? terminal.salt : stone) : random() < 0.62 ? scrub : stone;
@@ -1221,9 +1394,66 @@
     rectangle(context, "#c6b68f", 0, horizon, width, height - horizon);
   }
 
+  function zagrosSky(context, heading, x) {
+    const drift = -heading * 50 - x * 0.4;
+    rectangle(context, "#65979c", 0, 0, width, height);
+    rectangle(context, "#75a3a2", 0, 24, width, 16);
+    rectangle(context, "#8bb1a5", 0, 40, width, 17);
+    rectangle(context, "#a9b9a2", 0, 57, width, 20);
+    rectangle(context, "#c6c3a3", 0, 77, width, 20);
+    rectangle(context, "#d4c8a9", 0, 97, width, 10);
+
+    const sun = 227 + drift * 0.23;
+    polygon(context, "#f5dfa4", sun - 9, 15, sun + 9, 15, sun + 14, 20, sun + 14, 31,
+      sun + 9, 36, sun - 9, 36, sun - 14, 31, sun - 14, 20);
+    rectangle(context, "#99b4a5", 182 + drift * 0.24, 31, 65, 1);
+    rectangle(context, "#b2baa3", 210 + drift * 0.28, 38, 51, 1);
+    rectangle(context, "#a5b4a5", 33 + drift * 0.29, 27, 46, 1);
+    rectangle(context, "#a1b5a6", 53 + drift * 0.24, 29, 69, 1);
+
+    function ridge(color, parallax, ...points) {
+      polygon(context, color, ...points.map((value, i) => i % 2 ? value : value + drift * parallax));
+    }
+
+    ridge("#83958e", 0.43, -180, 104, -180, 66, -53, 65, -16, 48, 19, 52, 48, 42,
+      64, 42, 94, 58, 112, 60, 137, 71, 173, 67, 220, 57, 245, 60, 278, 42, 300, 39,
+      332, 47, 364, 59, 400, 55, 500, 60, 500, 104);
+    ridge("#a6a891", 0.43, -17, 61, 19, 52, 48, 42, 64, 42, 100, 63, 64, 55, 47, 47, 19, 61);
+    ridge("#adb092", 0.43, 230, 64, 278, 42, 300, 39, 332, 47, 355, 56, 305, 46, 284, 47, 259, 57);
+
+    ridge("#827e68", 0.72, -220, 105, -220, 80, -118, 71, -88, 59, -35, 63, -7, 45, 37, 46, 60, 56,
+      71, 66, 104, 69, 124, 81, 148, 87, 190, 96, 235, 84, 267, 66, 281, 63, 311, 54, 335, 57,
+      367, 71, 403, 66, 532, 77, 532, 106);
+    ridge("#af9b77", 0.72, -105, 78, -74, 64, -35, 63, -7, 45, 23, 47, 39, 47, 60, 56,
+      67, 62, 33, 54, 0, 54, -28, 73, -55, 76, -87, 88);
+    ridge("#c1ab82", 0.72, -92, 82, -58, 74, -29, 69, -1, 50, 37, 50, 60, 58, 64, 62,
+      33, 54, 1, 54, -25, 73, -54, 79, -88, 85);
+    ridge("#9d8b6e", 0.72, -72, 91, -26, 82, 6, 62, 35, 61, 79, 70, 105, 73, 123, 81,
+      100, 77, 73, 76, 35, 67, 7, 68, -14, 83, -51, 90);
+    ridge("#b49e77", 0.72, 201, 95, 235, 84, 267, 66, 281, 63, 311, 54, 335, 57, 364, 69, 337, 66,
+      314, 62, 279, 72, 266, 73, 242, 89);
+    ridge("#c4ad83", 0.72, 238, 85, 268, 68, 283, 66, 312, 57, 332, 60, 354, 66, 326, 63,
+      312, 61, 281, 71, 268, 72, 247, 85);
+    ridge("#9e8d70", 0.72, 222, 97, 257, 85, 279, 78, 312, 68, 333, 69, 359, 80, 391, 81,
+      359, 84, 333, 75, 314, 74, 281, 84, 260, 89, 234, 98);
+
+    ridge("#707353", 1, -190, 107, -190, 88, -71, 89, -35, 77, -10, 78, 27, 83, 53, 91,
+      74, 92, 113, 100, 145, 101, 190, 103, 226, 99, 266, 88, 289, 85, 322, 92, 352, 88, 388, 78,
+      430, 81, 510, 86, 510, 106);
+    ridge("#92906a", 1, -138, 98, -65, 89, -32, 80, -8, 81, 22, 86, 57, 95, 79, 97, 50, 97,
+      19, 91, -10, 88, -41, 90, -66, 95);
+    ridge("#a0936b", 1, 226, 100, 267, 91, 289, 87, 324, 95, 352, 90, 385, 82, 410, 82, 462, 87,
+      415, 87, 386, 87, 353, 95, 323, 100, 288, 94, 267, 96);
+    rectangle(context, "#b69a72", 0, horizon, width, height - horizon);
+  }
+
   function sky(context, heading, x, elapsed, distance) {
     if (coastal) {
       terminalSky(context, heading, x, elapsed, distance);
+      return;
+    }
+    if (zagros) {
+      zagrosSky(context, heading, x);
       return;
     }
     const drift = Math.round(-heading * 65 - x * 0.42);
@@ -1295,7 +1525,28 @@
     context.fill();
   }
 
-  function drawRoad(context, camera, project) {
+  function drawMaroun(context, a, b, elapsed) {
+    if (!bridge || Math.abs((a.z + b.z) / 2 - bridge.z) > 370) return;
+    const center = (z) => {
+      const offset = z - bridge.z;
+      return offset * 0.92 + 20 * Math.sin(offset / 130);
+    };
+    const aWater = { ...a, x: a.x + a.scale * center(a.z) };
+    const bWater = { ...b, x: b.x + b.scale * center(b.z) };
+    const halfWidth = bridge.length / 2 * 1.07;
+    roadStrip(context, "#cfb58b", aWater, bWater, 0, halfWidth + 7);
+    roadStrip(context, "#88946d", aWater, bWater, 0, halfWidth + 2.4);
+    roadStrip(context, "#588e82", aWater, bWater, 0, halfWidth);
+    roadStrip(context, "#4c817a", aWater, bWater, -18, halfWidth * 0.58);
+    for (const [offset, span, color] of [[-60, 6, "#7ca798"], [-26, 13, "#6e9d8e"], [23, 9, "#79a894"], [57, 14, "#689886"]]) {
+      const into = Math.sin(elapsed * 1.8 + b.z * 0.11) * 5;
+      const wave = offset + into + 7 * Math.sin(b.z * 0.07 + offset);
+      const y = bWater.y + (aWater.y - bWater.y) * 0.46;
+      rectangle(context, color, bWater.x + (wave - span / 2) * bWater.scale, y, span * bWater.scale, 1);
+    }
+  }
+
+  function drawRoad(context, camera, project, elapsed) {
     const first = camera.z + near;
     let b = project(Math.ceil((camera.z + viewDistance) / segmentLength) * segmentLength);
     const edges = [b];
@@ -1305,14 +1556,23 @@
       const a = project(Math.max(z, first));
       const index = Math.floor(z / segmentLength);
       const darker = Math.floor(index / 2) % 2 !== 0;
-      const yard = !coastal && z >= 740 && z < 1570;
+      const yard = !coastal && !zagros && z >= 740 && z < 1570;
+      const deck = bridge && Math.abs(z + segmentLength / 2 - bridge.z) < bridge.length / 2;
       edges.push(a);
       if (yard) {
         if (yardEdge.length === 0) yardEdge.push(b);
         yardEdge.push(a);
       }
       if (Math.round(a.y) > Math.round(b.y)) {
-        rectangle(context, coastal ? (darker ? "#c2b08b" : "#c8b791") : darker ? "#b99b75" : "#bea07b", 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
+        const ground = zagros ? (darker ? "#ad9167" : "#b69a72") :
+          coastal ? (darker ? "#c2b08b" : "#c8b791") : darker ? "#b99b75" : "#bea07b";
+        rectangle(context, ground, 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
+        if (zagros) {
+          for (const side of [-1, 1]) {
+            roadStrip(context, darker ? "#a58b63" : "#a98e65", a, b, side * 24, 8);
+          }
+          drawMaroun(context, a, b, elapsed);
+        }
         if (coastal && (z < 620 || (z > 2350 && z < 3700) || z > 5250)) {
           roadStrip(context, "#dfd1a9", a, b, -31, 16);
           roadStrip(context, darker ? "#528f91" : "#619b98", a, b, -34, 15);
@@ -1320,7 +1580,8 @@
         if (yard) {
           roadStrip(context, darker ? "#ae8b68" : "#b39270", a, b, 31, 23.8);
         }
-        roadStrip(context, coastal ? "#a99c77" : "#9b795a", a, b, 0, roadHalfWidth + 0.75);
+        const shoulder = deck ? "#888678" : zagros ? "#89734f" : coastal ? "#a99c77" : "#9b795a";
+        roadStrip(context, shoulder, a, b, 0, roadHalfWidth + 0.75);
         roadStrip(context, coastal ? (darker ? "#45585f" : "#4b6065") : darker ? "#454851" : "#4b4d55", a, b, 0, roadHalfWidth);
         for (const side of [-1, 1]) {
           roadStrip(context, coastal ? (darker ? "#475c62" : "#4d6367") : darker ? "#474a52" : "#4d4f56", a, b, side * 3.0, 1.1);
@@ -1335,11 +1596,55 @@
     }
     // Keep pixel coverage for markings thinner than one logical pixel.
     for (const side of [-1, 1]) {
-      thinRoadStrip(context, coastal ? "#e2d9b8" : "#bab6a0", edges, side * (roadHalfWidth - 0.26), 0.068);
+      thinRoadStrip(context, coastal || zagros ? "#e2d9b8" : "#bab6a0", edges, side * (roadHalfWidth - 0.26), 0.068);
     }
     if (yardEdge.length) thinRoadStrip(context, "#9e7c5e", yardEdge, 10.1, 0.075);
     for (const dash of dashes) thinRoadStrip(context, "#d8c486", dash, 0, 0.079);
-    if (coastal && config.junction) drawJunction(context, camera, project);
+    if (config.junction) drawJunction(context, camera, project);
+  }
+
+  function drawBridge(context, camera, project) {
+    if (!bridge) return;
+    const start = bridge.z - bridge.length / 2;
+    const end = bridge.z + bridge.length / 2;
+    const first = Math.max(start, camera.z + near);
+    const last = Math.min(end, camera.z + viewDistance);
+    if (first >= last) return;
+
+    function wall(color, from, to, x, lower, upper) {
+      const a = project(from);
+      const b = project(to);
+      const ax = a.x + x * a.scale;
+      const bx = b.x + x * b.scale;
+      polygon(context, color, ax, a.y - lower * a.scale, bx, b.y - lower * b.scale,
+        bx, b.y - upper * b.scale, ax, a.y - upper * a.scale);
+    }
+    for (const side of [-1, 1]) {
+      const edge = side * (roadHalfWidth + 0.72);
+      const inside = side * (roadHalfWidth + 0.48);
+      wall("#696b62", first, last, edge, -0.31, 0.28);
+      wall("#b9b29b", first, last, inside, 0, 0.25);
+      for (let z = end - 0.65; z >= start; z -= 4.7) {
+        const from = Math.max(first, z);
+        const to = Math.min(last, z + 0.19);
+        if (from >= to) continue;
+        const post = project(to);
+        const px = post.x + edge * post.scale;
+        rectangle(context, "#4c5853", px - post.scale * 0.07, post.y - post.scale * 0.91,
+          Math.max(1, post.scale * 0.16), Math.max(1, post.scale * 0.75));
+        wall("#bca473", from, to, inside, 0.7, 0.85);
+      }
+      wall("#52615a", first, last, edge, 0.75, 0.96);
+      wall("#d6ccac", first, last, inside, 0.87, 0.97);
+      wall("#8c9a84", first, last, edge, 0.47, 0.55);
+      for (const z of [start + 0.2, end - 1.6]) {
+        const from = Math.max(first, z);
+        const to = Math.min(last, z + 1.2);
+        if (from >= to) continue;
+        wall("#4c5c53", from, to, edge, 0, 1.2);
+        wall("#d2b37c", from, to, inside, 0.34, 0.98);
+      }
+    }
   }
 
   function drawJunction(context, camera, project) {
@@ -1379,7 +1684,7 @@
   }
 
   function drawRamp(context, camera, project) {
-    if (!coastal || !config.ramp) return;
+    if (!config.ramp) return;
     const ramp = config.ramp;
     const first = camera.z + near;
     const last = camera.z + viewDistance;
@@ -1390,7 +1695,7 @@
     const right = ramp.x + ramp.width / 2;
     function point(z, x, raised = true) {
       const p = project(z);
-      const rise = raised ? 0.45 * Math.max(0, Math.min(1, (z - start) / ramp.length)) : 0;
+      const rise = raised ? (ramp.rise ?? 0.45) * Math.max(0, Math.min(1, (z - start) / ramp.length)) : 0;
       return { x: p.x + x * p.scale, y: p.y - rise * p.scale };
     }
     const back = Math.max(first, start);
@@ -1398,25 +1703,30 @@
     const bl = point(back, left), br = point(back, right);
     const fl = point(front, left), fr = point(front, right);
     const groundLeft = point(front, left, false), groundRight = point(front, right, false);
-    polygon(context, "#314d55", bl.x, bl.y, groundLeft.x, groundLeft.y, fl.x, fl.y);
-    polygon(context, "#2d4951", br.x, br.y, groundRight.x, groundRight.y, fr.x, fr.y);
-    polygon(context, "#697d7c", bl.x, bl.y, fl.x, fl.y, fr.x, fr.y, br.x, br.y);
+    polygon(context, "#35484a", bl.x, bl.y, groundLeft.x, groundLeft.y, fl.x, fl.y);
+    polygon(context, "#3b4b4b", br.x, br.y, groundRight.x, groundRight.y, fr.x, fr.y);
+    polygon(context, "#8d826a", bl.x, bl.y, fl.x, fl.y, fr.x, fr.y, br.x, br.y);
     function paint(color, z1, z2, x1, x2) {
       const from = Math.max(back, z1), to = Math.min(front, z2);
       if (from >= to) return;
       const a = point(from, x1), b = point(to, x1), c = point(to, x2), d = point(from, x2);
       polygon(context, color, a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y);
     }
-    paint("#d7bb79", start, lip, left, left + 0.16);
-    paint("#d7bb79", start, lip, right - 0.16, right);
-    paint("#eacb85", lip - 0.35, lip, left, right);
-    for (const center of [start + 2.6, start + 6.4, start + 9.9]) {
-      if (center - 1.1 < back || center + 1.1 > front) continue;
-      const tailLeft = point(center - 1.1, ramp.x - 1.2);
-      const tip = point(center + 1.1, ramp.x);
-      const tailRight = point(center - 1.1, ramp.x + 1.2);
-      const inset = point(center - 0.15, ramp.x);
-      polygon(context, "#ead18e", tailLeft.x, tailLeft.y, tip.x, tip.y, tailRight.x, tailRight.y, inset.x, inset.y);
+    paint("#ac926a", start, lip, left + 0.28, left + 0.74);
+    paint("#ac926a", start, lip, right - 0.74, right - 0.28);
+    paint("#efcc86", start, lip, left, left + 0.26);
+    paint("#efcc86", start, lip, right - 0.26, right);
+    paint("#f3d396", start, start + 0.75, left, right);
+    paint("#f3d396", lip - 0.85, lip, left, right);
+    const arrowLength = Math.min(2.2, ramp.length / 12);
+    for (const fraction of [0.17, 0.38, 0.59, 0.80]) {
+      const center = start + ramp.length * fraction;
+      if (center - arrowLength < back || center + arrowLength > front) continue;
+      const tailLeft = point(center - arrowLength, ramp.x - 1.54);
+      const tip = point(center + arrowLength, ramp.x);
+      const tailRight = point(center - arrowLength, ramp.x + 1.54);
+      const inset = point(center - arrowLength * 0.18, ramp.x);
+      polygon(context, "#ffdf97", tailLeft.x, tailLeft.y, tip.x, tip.y, tailRight.x, tailRight.y, inset.x, inset.y);
     }
   }
 
@@ -1525,19 +1835,19 @@
     }
   }
 
-  function spriteBounds(point, x, meters, art, rearBumper = false) {
+  function spriteBounds(point, x, meters, art, bumperRow = 0) {
     // Scale the boss against the player at equal depth while keeping its bumper on the road.
-    const scale = rearBumper ? Math.min(point.scale, focalLength / followDistance) * trafficArtScale : point.scale;
+    const scale = bumperRow ? Math.min(point.scale, focalLength / followDistance) * trafficArtScale : point.scale;
     const span = scale * meters;
     const tall = span * art.height / art.width;
     const center = point.x + x * point.scale;
     const left = Math.round(center - span / 2);
     const w = Math.round(center + span / 2) - left;
     const base = Math.round(point.y);
-    if (rearBumper) {
+    if (bumperRow) {
       // Each boss's native bumper row stays on the physical rear contact point.
       const h = Math.round(tall);
-      return { left, top: base - Math.round(h * targetBumperRow / art.height), w, h };
+      return { left, top: base - Math.round(h * bumperRow / art.height), w, h };
     }
     const top = Math.round(point.y - tall);
     return { left, top, w, h: base - top };
@@ -1694,9 +2004,18 @@
       addTraffic(car, vehicles.traffic, trafficSprites[car.style % trafficSprites.length]);
     }
     if (onScreen(state.target)) {
-      const damage = encounter.health - state.boss.hp;
-      objects.push({ ...state.target, z: state.target.z - vehicles.target.length / 2,
-        art: targetCars[damage], meters: vehicles.target.width, target: true });
+      const { boss } = state;
+      const cab = boss.phase === 2 || Boolean(state.trailer);
+      const dimensions = cab ? vehicles.targetCab : vehicles.target;
+      const health = boss.phase === 2 ? encounter.secondPhase.health : encounter.health;
+      const damage = cab && boss.phase === 1 ? 0 : health - boss.hp;
+      const sprite = tankerArt ? (cab ? tankerArt.cab : tankerArt.rig) : { frames: targetCars, bumperRow: targetBumperRow };
+      objects.push({ ...state.target, z: state.target.z - dimensions.length / 2,
+        art: sprite.frames[damage], meters: dimensions.width, target: true, bumperRow: sprite.bumperRow });
+    }
+    if (state.trailer && onScreen(state.trailer)) {
+      objects.push({ ...state.trailer, z: state.trailer.z - state.trailer.length / 2,
+        art: tankerArt.trailer.art, meters: state.trailer.width, bumperRow: tankerArt.trailer.bumperRow });
     }
     for (const pad of state.boostPads) {
       if (!pad.collected && onScreen(pad)) objects.push({ ...pad, art: boostIcon, meters: 2.25 });
@@ -1709,8 +2028,8 @@
     }
 
     objects.sort((a, b) => b.z - a.z);
-    for (const { z, x, meters, art, target, smooth, bounds } of objects) {
-      const { left, top, w, h } = bounds ?? (art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, target));
+    for (const { z, x, meters, art, target, smooth, bounds, bumperRow } of objects) {
+      const { left, top, w, h } = bounds ?? (art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, bumperRow));
       if (w < 1 || h < 1 || left + w < 0 || left > width) continue;
       if (smooth) context.imageSmoothingEnabled = true;
       if (bounds) {
@@ -1724,8 +2043,8 @@
       if (smooth) context.imageSmoothingEnabled = false;
       if (target) {
         const centerX = left + Math.round(w / 2);
-        if (state.phase === "boss") drawTargetEffects(context, state, centerX, top, w, h);
-        if (!state.boss.disabled && z - state.player.z < 240) {
+        if (state.phase === "boss" && !(state.split && state.trailer)) drawTargetEffects(context, state, centerX, top, w, h);
+        if (state.mode !== "detaching" && !state.boss.disabled && z - state.player.z < 240) {
           polygon(context, "#713c37", centerX - 5, top - 8, centerX + 5, top - 8, centerX, top - 2);
           polygon(context, "#f2bd72", centerX - 3, top - 7, centerX + 3, top - 7, centerX, top - 4);
         }
@@ -1812,6 +2131,7 @@
         airHeight: mix(previous.player.airHeight ?? 0, state.player.airHeight ?? 0)
       },
       target: placeVehicle(state.target, previous.target),
+      trailer: state.trailer && previous.trailer ? placeVehicle(state.trailer, previous.trailer) : state.trailer,
       trucks: state.trucks.map((vehicle, i) => placeVehicle(vehicle, previous.trucks[i])),
       traffic: state.traffic.map((vehicle, i) => placeVehicle(vehicle, previous.traffic[i])),
       elapsed: mix(previous.elapsed, state.elapsed)
@@ -1846,7 +2166,8 @@
         }
       }
       sky(context, camera.heading, player.x, state.elapsed, player.z);
-      drawRoad(context, camera, project);
+      drawRoad(context, camera, project, state.elapsed);
+      drawBridge(context, camera, project);
       drawSurfaceFeatures(context, state, camera, project);
       drawRamp(context, camera, project);
       drawDeadlineStripe(context, camera, project);

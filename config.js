@@ -5,6 +5,7 @@
   const segmentLength = 20;
   const maxSpeed = 68;
   const boost = { duration: 2.4, speedBonus: 12 };
+  const launchRamp = { x: 3, width: 4.5, length: 26, rise: 0.85, minSpeed: 48, airTime: 0.92, height: 2.55 };
   const shared = {
     width: 320,
     height: 240,
@@ -22,7 +23,9 @@
 
   function stage(data, bends) {
     // Keep road projection available through the latest possible full boss fight.
-    const encounterEnd = data.engagementDeadline + (maxSpeed + boost.speedBonus) * data.encounter.duration;
+    const { duration, secondPhase } = data.encounter;
+    const totalDuration = duration + (secondPhase ? secondPhase.duration + secondPhase.cutsceneDuration : 0);
+    const encounterEnd = data.engagementDeadline + (maxSpeed + boost.speedBonus) * totalDuration;
     const length = Math.max(5100, Math.ceil(encounterEnd / segmentLength) * segmentLength);
     const segments = Array.from({ length: length / segmentLength }, (_, index) => {
       const z = index * segmentLength;
@@ -104,7 +107,7 @@
         slipDuration: 0.75,
       },
     },
-    ramp: { x: 3, z: 1552, width: 4.5, length: 12, minSpeed: 48, airTime: 0.92, height: 2.55 },
+    ramp: { ...launchRamp, z: 1545 },
     junction: { z: 1578, length: 26 },
     target: { x: -2.9, z: 640, speed: 46 },
     trucks: [
@@ -121,7 +124,7 @@
     ],
     boostPads: [
       { x: -3, z: 540, width: 3.2, length: 16 },
-      { x: 3, z: 1530, width: 3.2, length: 16 },
+      { x: 3, z: 1520, width: 3.2, length: 16 },
       { x: -3, z: 2320, width: 3.2, length: 16 },
       { x: 3, z: 3160, width: 3.2, length: 16 },
     ],
@@ -142,6 +145,87 @@
     { start: 6130, end: 6810, transition: 180, curve: 0.3 },
   ]);
 
-  game.stages = [stageOne, stageTwo];
+  const stageThree = stage({
+    title: "Maroun Pass",
+    location: "Zagros • Khuzestan to Gachsaran",
+    bossName: "Maroun Hauler",
+    scenery: "zagros",
+    bridge: { z: 980, length: 160 },
+    landmarks: [
+      { type: "dam", z: 1120 },
+      { type: "derrick", z: 1800 },
+      { type: "derrick", z: 2470 },
+    ],
+    engagementDeadline: 3920,
+    encounter: {
+      range: 40,
+      duration: 66,
+      health: 9,
+      secondPhase: { health: 9, duration: 64, speed: 47, cutsceneDuration: 3.4 },
+      oil: {
+        maxDrops: 3,
+        firstAt: 8,
+        interval: 13,
+        warningDuration: 1.6,
+        maxWindup: 3.5,
+        clearance: 12,
+        width: 3.4,
+        length: 12,
+        speedFactor: 0.93,
+        slipDuration: 0.75,
+      },
+    },
+    vehicles: {
+      ...shared.vehicles,
+      target: { width: 2.55, length: 14.8 },
+      targetCab: { width: 2.45, length: 5.7 },
+    },
+    ramp: { ...launchRamp, z: 2227 },
+    junction: { z: 2260, length: 26 },
+    target: { x: -2.9, z: 705, speed: 45 },
+    trucks: [
+      { x: -3, z: 210, speed: 26 },
+      { x: 3, z: 680, speed: 30 },
+      { x: -3, z: 1260, speed: 29 },
+    ],
+    traffic: [
+      { x: 2.85, z: 360, speed: 33, style: 3 },
+      { x: -2.85, z: 560, speed: 35, style: 2 },
+      { x: 2.95, z: 1090, speed: 37, style: 0 },
+      { x: -2.95, z: 1630, speed: 36, style: 1 },
+      { x: 2.85, z: 2070, speed: 38, style: 2 },
+    ],
+    boostPads: [
+      { x: 3, z: 720, width: 3.2, length: 16 },
+      { x: -3, z: 1450, width: 3.2, length: 16 },
+      { x: 3, z: 2202, width: 3.2, length: 16 },
+      { x: -3, z: 2920, width: 3.2, length: 16 },
+      { x: 3, z: 3660, width: 3.2, length: 16 },
+    ],
+    hazards: [
+      { type: "repair", x: -3.1, z: 1190, width: 4, length: 26, speedFactor: 0.8 },
+      { type: "slag", x: 3.05, z: 2590, width: 4, length: 24, speedFactor: 0.76 },
+    ],
+    optionalTraps: [
+      { type: "oil", x: 3, z: 1870, width: 3.8, length: 12, speedFactor: 0.91, slipDuration: 0.75 },
+      { type: "steelSpill", x: -3, z: 3370, width: 4, length: 8, speedFactor: 0.64 },
+    ],
+  }, [
+    { start: 250, end: 800, transition: 160, curve: -0.5 },
+    { start: 1200, end: 1710, transition: 140, curve: 0.56 },
+    { start: 1830, end: 2120, transition: 100, curve: -0.41 },
+    { start: 2500, end: 3190, transition: 180, curve: -0.54 },
+    { start: 3520, end: 4210, transition: 180, curve: 0.6 },
+    { start: 4770, end: 5470, transition: 200, curve: -0.44 },
+    { start: 5920, end: 6650, transition: 180, curve: 0.5 },
+    { start: 7100, end: 7680, transition: 170, curve: -0.46 },
+    { start: 8100, end: 8850, transition: 200, curve: 0.54 },
+    { start: 9450, end: 10060, transition: 180, curve: -0.44 },
+    { start: 10830, end: 11530, transition: 210, curve: 0.51 },
+    { start: 12320, end: 13130, transition: 220, curve: -0.48 },
+    { start: 13630, end: 14310, transition: 190, curve: 0.4 },
+  ]);
+
+  game.stages = [stageOne, stageTwo, stageThree];
   game.config = stageOne;
 })();

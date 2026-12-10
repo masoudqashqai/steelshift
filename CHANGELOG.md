@@ -1,5 +1,13 @@
 # Changelog
 
+## V3
+
+- Added Maroun Pass, a Zagros pursuit toward Gachsaran with the Maroun River, a bridge, a hydroelectric dam, and steel lattice oil derricks.
+- Connected Khor Musa Terminal and Maroun Pass with a radio dispatch and fade through black.
+- Extended the Khor Musa ramp and added the same jump to Maroun Pass.
+- Added the Maroun Hauler finale. Nine hits trigger the tanker release cutscene, then nine more stop the escaping cab.
+- Added “Maroun Ascent” for the drive and “Last Light over Zagros” for the cab chase. The tanker opens with the shared boss theme.
+
 ## V2.1
 
 - The boss pulls ahead briefly after a gentle flank contact so the cars separate and the player can set up another hit.

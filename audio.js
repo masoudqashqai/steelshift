@@ -30,6 +30,21 @@
   ];
   const approach2Bass = [[0, 0, 1.6], [2, 0, 0.8], [3, 12, 0.8], [5, 0, 0.9], [6, 7, 1.4],
     [8, 0, 1.7], [10, 0, 0.8], [11, 12, 1.4], [14, 7, 0.8], [15, -12, 0.8]];
+  const approach3Chords = [
+    [40, [52, 59, 67]], [41, [53, 60, 69]], [38, [50, 57, 65]], [40, [52, 59, 67]],
+    [36, [48, 55, 64]], [43, [55, 62, 71]], [41, [53, 60, 69]], [35, [47, 54, 63]],
+  ];
+  const approach3Motif = [
+    [[0, 76, 2.8], [3, 77, 0.8], [4, 76, 2], [7, 79, 2.4], [11, 83, 2.2], [14, 81, 1.5]],
+    [[0, 77, 3.2], [5, 81, 1.7], [8, 79, 1.8], [11, 77, 1.8], [13, 76, 0.9], [15, 72, 0.9]],
+    [[0, 74, 3.4], [5, 77, 1.5], [7, 76, 1], [9, 74, 2.8], [13, 69, 2.3]],
+    [[0, 76, 2.8], [5, 83, 2.7], [8, 84, 0.9], [9, 83, 2.9], [14, 79, 1.6]],
+    [[0, 79, 3.2], [4, 76, 2.3], [7, 72, 2.4], [11, 74, 1.6], [14, 76, 1.7]],
+    [[0, 74, 2.8], [4, 79, 2.7], [8, 81, 1.8], [11, 83, 2.5], [14, 86, 1.5]],
+    [[0, 84, 3.4], [5, 81, 2.3], [9, 79, 1.6], [11, 77, 2.4], [14, 76, 1.5]],
+    [[0, 75, 2.4], [3, 78, 2.2], [7, 81, 3.4], [12, 78, 1.3], [14, 71, 1.8]],
+  ];
+  const approach3Bass = [[0, 0, 2.7], [3, 0, 1.6], [6, 7, 1.7], [8, 0, 2.5], [11, 12, 1.8], [14, 7, 1.65]];
   const bossRoots = [37, 37, 38, 37, 33, 40, 38, 36];
   const bossRiff = [
     [[0, 61], [2, 61], [3, 64], [6, 62], [8, 59], [11, 61], [13, 56], [15, 59]],
@@ -43,7 +58,24 @@
   ];
   const bossBass = [[0, 0, 1.65], [2, 0, 0.75], [3, 7, 1.3], [5, 0, 0.8], [6, 12, 1.45],
     [8, 0, 1.6], [10, 0, 0.72], [11, 7, 1.55], [13, 0, 0.8], [14, 0, 1.6]];
-  const musicLevels = { approach: 0.57, approach2: 0.52, boss: 0.48 };
+  const finalBossChords = [
+    [37, [49, 56, 64]], [33, [45, 52, 61]], [40, [52, 59, 68]], [35, [47, 54, 63]],
+    [37, [49, 56, 64]], [33, [45, 52, 61]], [42, [54, 61, 69]], [44, [56, 63, 72]],
+  ];
+  const finalBossMelody = [
+    [[0, 68, 2.2], [3, 76, 2.5], [6, 78, 1.65], [8, 80, 5.2], [14, 76, 1.6]],
+    [[0, 81, 4.7], [6, 76, 1.8], [8, 80, 3.2], [12, 78, 2.4], [15, 76, 0.85]],
+    [[0, 76, 3.3], [4, 83, 3.5], [8, 81, 2.5], [11, 80, 2.5], [14, 78, 1.7]],
+    [[0, 78, 4.5], [6, 75, 1.85], [8, 78, 2.3], [11, 80, 4.8]],
+    [[0, 76, 2.2], [3, 80, 2.5], [6, 85, 1.85], [8, 83, 2.55], [11, 80, 4.7]],
+    [[0, 81, 4.7], [6, 76, 1.6], [8, 78, 1.8], [10, 80, 1.75], [12, 81, 3.7]],
+    [[0, 85, 4.75], [6, 83, 1.8], [8, 81, 2.85], [11, 78, 2.7], [14, 76, 1.75]],
+    [[0, 75, 2.8], [3, 80, 2.6], [6, 84, 1.7], [8, 87, 4.4], [13, 84, 2.65]],
+  ];
+  const finalBossBass = [[0, 0, 1.8], [2, 0, 0.8], [3, 0, 0.85], [4, 7, 1.65], [6, 0, 1.65],
+    [8, 0, 1.8], [10, 0, 0.8], [11, 12, 0.8], [12, 7, 1.55], [14, 0, 1.7]];
+  const approachKinds = ["approach", "approach2", "approach3"];
+  const musicLevels = { approach: 0.57, approach2: 0.52, approach3: 0.54, boss: 0.48, finalBoss: 0.52 };
   const crossfade = 0.28;
 
   function noiseGenerator(seed = 0x5ca11ab) {
@@ -114,6 +146,40 @@
       return (0.54 * Math.sin(angle) + 0.36 * Math.sin(angle * 2 + edge * 2.1 * Math.sin(angle * 3)) +
         0.16 * Math.sin(angle * 5)) * (1 - position * 0.47);
     };
+  }
+
+  function pickedString(note) {
+    const pitch = frequency(note);
+    return (time) => {
+      const angle = tau * pitch * time + 0.14 * Math.sin(tau * 5.6 * time);
+      return (0.76 * Math.sin(angle) + 0.28 * Math.sin(angle * 2.002) * Math.exp(-time * 9) +
+        0.21 * Math.sin(angle * 3.009) * Math.exp(-time * 17)) * Math.exp(-time * 4.6);
+    };
+  }
+
+  function stringPad(note) {
+    const pitch = frequency(note);
+    return (time, position) => {
+      const angle = tau * pitch * time;
+      const swell = Math.min(1, time * 8, (1 - position) * 8);
+      return swell * (0.52 * Math.sin(angle) + 0.28 * Math.sin(angle * 1.004) + 0.23 * Math.sin(angle * 2));
+    };
+  }
+
+  function synthBrass(note) {
+    const pitch = frequency(note);
+    return (time, position) => {
+      const angle = tau * pitch * time + 0.17 * Math.sin(tau * 5.4 * time) * Math.min(1, time * 4);
+      const swell = Math.min(1, time * 43, (1 - position) * 7);
+      const bite = 0.3 + 0.29 * Math.exp(-time * 11);
+      return swell * (0.72 * Math.sin(angle + bite * Math.sin(angle * 2)) + 0.24 * Math.sin(angle * 0.997) +
+        0.21 * Math.sin(angle * 2) + 0.11 * Math.sin(angle * 4));
+    };
+  }
+
+  function floorTom(time) {
+    const angle = tau * (91 * time + 1.7 * (1 - Math.exp(-time * 29)));
+    return (Math.sin(angle) + 0.23 * Math.sin(angle * 1.45)) * Math.exp(-time * 14);
   }
 
   function fanRumble(samples) {
@@ -212,12 +278,87 @@
     return track;
   }
 
+  function* makeApproach3(context) {
+    const tick = 15 / 126;
+    const track = context.createBuffer(1, Math.round(approach3Chords.length * 16 * tick * sampleRate), sampleRate);
+    const samples = track.getChannelData(0);
+    const noise = noiseGenerator(0x71d2ce);
+    for (const [bar, [root, chord]] of approach3Chords.entries()) {
+      const base = bar * 16 * tick;
+      for (const note of chord) {
+        write(samples, base, 16.8 * tick, 0.051, stringPad(note));
+      }
+      for (const [step, pitch, duration] of approach3Bass) {
+        write(samples, base + step * tick, duration * tick, step % 8 === 0 ? 0.31 : 0.22, fmBass(root + pitch));
+      }
+      yield;
+      for (const [step, note, duration] of approach3Motif[bar]) {
+        write(samples, base + step * tick, duration * tick, 0.29, pickedString(note));
+        write(samples, base + (step + 3) * tick, duration * tick, 0.064, pickedString(note));
+      }
+      for (const step of [0, 6, 8, 14]) write(samples, base + step * tick, 0.15, 0.27, kick);
+      for (const step of [4, 12]) write(samples, base + step * tick, 0.106, 0.17, snare(noise, 153));
+      for (const step of [2, 5, 10, 13, 15]) {
+        write(samples, base + step * tick, 0.043, 0.053, (time) => (noise() - noise()) * Math.exp(-time * 96));
+      }
+      const toms = bar % 2 ? [3, 11, 15.5] : [3, 11];
+      for (const step of toms) write(samples, base + step * tick, 0.23, 0.14, floorTom);
+      yield;
+    }
+    return track;
+  }
+
+  function* makeFinalBoss(context) {
+    const tick = 15 / 152;
+    const track = context.createBuffer(1, Math.round(finalBossChords.length * 16 * tick * sampleRate), sampleRate);
+    const samples = track.getChannelData(0);
+    const noise = noiseGenerator(0x87a9f3);
+    for (const [bar, [root, chord]] of finalBossChords.entries()) {
+      const base = bar * 16 * tick;
+      for (const note of chord) {
+        write(samples, base, 16.25 * tick, 0.061, stringPad(note));
+        for (const step of [0, 6, 12]) {
+          write(samples, base + step * tick, 1.65 * tick, 0.062, synthBrass(note));
+        }
+      }
+      for (const [step, pitch, duration] of finalBossBass) {
+        write(samples, base + step * tick, duration * tick, step % 8 === 0 ? 0.31 : 0.23, fmBass(root + pitch));
+      }
+      yield;
+      for (const [step, note, duration] of finalBossMelody[bar]) {
+        write(samples, base + step * tick, duration * tick, 0.25, synthBrass(note));
+        write(samples, base + step * tick, duration * tick, 0.074, synthBrass(note - 12));
+      }
+      for (const step of [0, 3, 6, 8, 10, 14]) {
+        write(samples, base + step * tick, 0.14, step % 8 === 0 ? 0.29 : 0.17, kick);
+      }
+      for (const step of [4, 12]) {
+        write(samples, base + step * tick, 0.13, 0.21, snare(noise, 195));
+        write(samples, base + step * tick, 0.18, 0.1, floorTom);
+      }
+      for (const step of [2, 5, 7, 9, 11, 13, 15]) {
+        write(samples, base + step * tick, 0.047, 0.053, (time) => (noise() - noise()) * Math.exp(-time * 106));
+      }
+      if (bar === 3 || bar === 7) {
+        write(samples, base + 14 * tick, 0.21, 0.16, floorTom);
+        write(samples, base + 15.3 * tick, 0.18, 0.14, floorTom);
+      }
+      yield;
+    }
+    return track;
+  }
+
+  const cutsceneMusic = {
+    approach3: makeApproach3,
+    finalBoss: makeFinalBoss,
+  };
+
   function makeCue(context, event) {
     const duration = {
       engage: 0.31, boost: 0.46, truckHit: 0.28, trafficHit: 0.21, bossHit: 0.37,
       slag: 0.39, repair: 0.29, oil: 0.28, steelSpill: 0.36, win: 0.93, lose: 0.75,
       oilWarning: 0.43, oilDrop: 0.36, relay: 0.38,
-      rampLaunch: 0.3, rampLand: 0.2,
+      rampLaunch: 0.3, rampLand: 0.2, detach: 0.96,
     }[event];
     if (!duration) return null;
     const buffer = context.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
@@ -260,6 +401,17 @@
     } else if (event === "rampLand") {
       write(samples, 0, 0.17, 0.34, kick);
       write(samples, 0.016, 0.13, 0.18, snare(noise, 110));
+    } else if (event === "detach") {
+      write(samples, 0, 0.2, 0.32, metallicTap);
+      write(samples, 0.08, 0.26, 0.31, snare(noise, 112));
+      write(samples, 0.17, 0.33, 0.4, floorTom);
+      let rumble = 0;
+      write(samples, 0.2, 0.76, 0.39, (time, position) => {
+        rumble += (noise() - rumble) * 0.18;
+        const scrape = Math.sin(tau * (91 * time - 27 * time * time));
+        return (0.63 * rumble + 0.37 * scrape) * Math.exp(-position * 4) *
+          (0.57 + 0.43 * Math.sin(tau * (19 * time - 5 * time * time)) ** 2);
+      });
     } else if (event === "boost") {
       write(samples, 0, duration, 0.43, (time, position) => {
         const angle = tau * (144 * time + 770 * time * time);
@@ -335,13 +487,16 @@
     let mode = "ready";
     let phase = "approach";
     let stageIndex = 0;
+    let bossPhase = 1;
     let muted = false;
     let unavailable = false;
+    const pendingMusic = {};
     const cues = new Map();
     const cueVoices = new Set();
 
     function musicKind() {
-      return phase === "boss" ? "boss" : stageIndex === 1 ? "approach2" : "approach";
+      if (phase === "boss") return stageIndex === 2 && bossPhase === 2 ? "finalBoss" : "boss";
+      return approachKinds[stageIndex] ?? "approach";
     }
 
     function unlock() {
@@ -411,7 +566,26 @@
       running.score = voice;
     }
 
-    function changeMusic() {
+    function buildMusic(kind, complete = true) {
+      if (tracks[kind]) return;
+      if (kind === "approach2") {
+        tracks[kind] = makeApproach2(context);
+        return;
+      }
+      // Prepare each new score across the cutscene frames before the chase resumes.
+      const builder = pendingMusic[kind] ??= cutsceneMusic[kind](context);
+      let progress;
+      do {
+        progress = builder.next();
+      } while (complete && !progress.done);
+      if (progress.done) {
+        tracks[kind] = progress.value;
+        delete pendingMusic[kind];
+      }
+    }
+
+    function changeMusic(kind) {
+      buildMusic(kind);
       const previous = transport.score;
       const when = Math.max(context.currentTime + 0.006, transport.when);
       previous.gain.gain.cancelScheduledValues(when);
@@ -419,7 +593,7 @@
       previous.gain.gain.linearRampToValueAtTime(0, when + crossfade);
       previous.source.stop(when + crossfade);
       offset = 0;
-      startMusic(transport, musicKind(), when, offset, crossfade);
+      startMusic(transport, kind, when, offset, crossfade);
     }
 
     function startTransport() {
@@ -440,7 +614,7 @@
         }
       }
       const kind = musicKind();
-      if (!tracks[kind]) tracks[kind] = makeApproach2(context);
+      buildMusic(kind);
       const when = Math.max(context.currentTime + 0.01, nextStart);
       const gate = context.createGain();
       gate.connect(master);
@@ -508,20 +682,24 @@
       offset = 0;
     }
 
-    function setScene(nextMode, nextPhase, nextStageIndex = 0) {
+    function setScene(nextMode, nextPhase, nextStageIndex = 0, nextBossPhase = 1) {
       const previousKind = musicKind();
       mode = nextMode;
       phase = nextPhase;
-      stageIndex = nextStageIndex === 1 ? 1 : 0;
-      if (previousKind !== musicKind() && !transport) offset = 0;
+      stageIndex = nextStageIndex;
+      bossPhase = nextBossPhase;
+      const kind = musicKind();
+      if (previousKind !== kind) offset = 0;
       if (mode === "running") {
         startTransport();
-        if (transport && transport.score.kind !== musicKind()) {
-          if (!tracks[musicKind()]) tracks[musicKind()] = makeApproach2(context);
-          changeMusic();
-        }
+        if (transport && transport.score.kind !== kind) changeMusic(kind);
       } else {
-        stopTransport(mode === "paused", mode === "transition" ? crossfade : 0.03);
+        const fadingOut = mode === "transition" || mode === "detaching";
+        stopTransport(mode === "paused", fadingOut ? crossfade : 0.03);
+        if (tracks && stageIndex === 2) {
+          if (mode === "transition") buildMusic("approach3", false);
+          if (mode === "detaching") buildMusic("finalBoss", false);
+        }
         if (mode === "paused" || mode === "ready") clearCues();
       }
     }
