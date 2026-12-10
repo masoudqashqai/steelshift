@@ -1,5 +1,12 @@
 # Changelog
 
+## V3.1
+
+- Restored the short ramp and raised its lip and jump in Khor Musa Terminal and Maroun Pass.
+- Rebuilt the Maroun hydroelectric dam in the valley and lowered the river beneath the bridge.
+- Reworked the cab chase score with dark synth, metal guitar, industrial percussion, and flute.
+- Added a local Stage 3 playtest shortcut at `?stage=3`.
+
 ## V3
 
 - Added Maroun Pass, a Zagros pursuit toward Gachsaran with the Maroun River, a bridge, a hydroelectric dam, and steel lattice oil derricks.

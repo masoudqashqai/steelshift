@@ -895,53 +895,6 @@
       box("#6c6d55", 76, 136, 8, 8);
     });
 
-    const dam = makeArt(202, 132, (box, poly) => {
-      // Rockfill embankment, an open spillway and the powerhouse downriver.
-      poly("#a99573", 0, 87, 13, 63, 34, 55, 50, 42, 71, 34, 123, 31, 159, 20, 180, 23, 202, 43, 202, 130, 0, 131);
-      poly("#659b8c", 1, 75, 43, 61, 71, 59, 105, 41, 143, 36, 169, 40, 178, 52, 136, 57, 78, 75, 25, 83);
-      poly("#9bc3a5", 8, 76, 43, 65, 85, 61, 95, 57, 71, 65, 43, 68);
-      poly("#bcad88", 6, 88, 85, 53, 162, 46, 187, 83, 169, 96, 142, 112, 52, 116);
-      poly("#91856d", 22, 97, 90, 60, 164, 52, 173, 64, 86, 75, 39, 101);
-      poly("#c2ad84", 33, 107, 89, 77, 176, 67, 181, 73, 91, 83, 43, 110);
-      poly("#9e8d70", 48, 113, 90, 91, 181, 78, 185, 84, 144, 103, 91, 110);
-      poly("#d9c59e", 7, 87, 84, 52, 161, 45, 166, 49, 86, 57, 11, 91);
-      poly("#686253", 15, 86, 84, 54, 158, 47, 160, 49, 85, 56, 20, 87);
-      for (let i = 0; i < 24; i++) {
-        const x = 26 + i * 6;
-        const base = x < 82 ? 91 - (x - 26) * 0.46 : 65 - (x - 82) * 0.09;
-        box(i % 2 ? "#887d63" : "#d3bb90", x, base + i % 4 * 4, 3 + i % 3 * 3, 1);
-        box("#b9a17c", x + 3, base + 16 + i % 3 * 4, 5, 1);
-      }
-      poly("#d5c6a5", 139, 43, 158, 43, 168, 70, 192, 91, 180, 108, 157, 83);
-      poly("#506f6b", 144, 47, 154, 46, 166, 73, 185, 94, 179, 101, 160, 81);
-      poly("#b0d1b3", 148, 48, 152, 49, 164, 75, 182, 96, 179, 97, 162, 79);
-      poly("#e2ddba", 154, 51, 156, 52, 169, 79, 181, 91, 171, 83, 163, 75);
-      for (const x of [141, 153]) {
-        box("#65746a", x, 33, 3, 19);
-        box("#c8c0a3", x, 33, 1, 17);
-      }
-      box("#d2c49f", 138, 30, 22, 5);
-      poly("#689e88", 163, 104, 189, 96, 202, 103, 202, 132, 120, 132, 140, 123);
-      poly("#a0c6a8", 170, 105, 192, 101, 198, 104, 170, 111, 152, 122, 145, 123);
-      for (const [x, y] of [[95, 78], [123, 74]]) {
-        poly("#596354", x - 5, y + 20, x - 1, y, x + 1, y, x + 5, y + 20,
-          x + 3, y + 20, x, y + 4, x - 3, y + 20);
-        box("#596354", x - 7, y + 3, 14, 2);
-        box("#596354", x - 5, y + 8, 10, 2);
-        box("#777c62", x - 3, y + 14, 6, 1);
-      }
-      poly("#6a6e59", 101, 82, 109, 83, 117, 78, 118, 79, 109, 84, 101, 83);
-      box("#83745d", 87, 102, 53, 21);
-      box("#dbc39a", 86, 98, 53, 22);
-      poly("#8b8b73", 82, 99, 91, 91, 130, 91, 141, 98);
-      for (const x of [91, 103, 115, 127]) {
-        box("#506864", x, 103, 7, 6);
-        box("#9aaf91", x, 103, 6, 1);
-      }
-      box("#5f7161", 118, 112, 9, 8);
-      box("#ac8e65", 87, 119, 53, 4);
-    });
-
     const oak = makeArt(48, 42, (box, poly) => {
       box("#9d885e", 8, 40, 35, 2);
       poly("#695442", 20, 40, 23, 22, 16, 16, 19, 15, 25, 23, 30, 14, 33, 15, 28, 28, 25, 41);
@@ -961,7 +914,7 @@
     });
 
     return {
-      derrick, dam, oak, limestone,
+      derrick, oak, limestone,
       gachsaran: marker("\u06af\u0686\u0633\u0627\u0631\u0627\u0646", "GACHSARAN"),
       bridge: marker("\u067e\u0644 \u0645\u0627\u0631\u0648\u0646", "MAROUN BRIDGE"),
       hydro: marker("\u0633\u062f \u0645\u0627\u0631\u0648\u0646", "MAROUN DAM")
@@ -1165,6 +1118,7 @@
   const poles = [];
   const terminal = coastal ? makeTerminalScenery() : null;
   const bridge = zagros ? config.bridge : null;
+  const marounDam = bridge ? config.landmarks?.find(({ type }) => type === "dam") : null;
   function place(art, x, z, meters, smooth = false) {
     if (config.junction && Math.abs(z - config.junction.z) < config.junction.length / 2 + 1.5 &&
         (art === terminal?.salt || art === stone || art === scrub || art === gravel)) return;
@@ -1182,11 +1136,10 @@
     place(scenery.derrick, -50, 283, 17);
     place(scenery.limestone, 45, 277, 67);
     if (bridge) {
-      place(scenery.bridge, 13, bridge.z - bridge.length / 2 - 62, 16, true);
+      place(scenery.bridge, -13, bridge.z - bridge.length / 2 - 62, 15, true);
     }
     for (const { type, z } of config.landmarks ?? []) {
       if (type === "dam") {
-        place(scenery.dam, 85, z, 133);
         place(scenery.hydro, -14, z - 11, 17, true);
       }
       if (type === "derrick") {
@@ -1525,24 +1478,207 @@
     context.fill();
   }
 
-  function drawMaroun(context, a, b, elapsed) {
-    if (!bridge || Math.abs((a.z + b.z) / 2 - bridge.z) > 370) return;
-    const center = (z) => {
-      const offset = z - bridge.z;
-      return offset * 0.92 + 20 * Math.sin(offset / 130);
+  const riverLevel = -17;
+  const bridgeDeckEdge = roadHalfWidth + 2.45;
+
+  function riverCenter(z) {
+    const offset = z - bridge.z;
+    const bend = Math.max(0, Math.min(18, (offset - 62) * 0.24));
+    return offset * 0.92 + 20 * Math.sin(offset / 130) - bend;
+  }
+
+  function elevatedPoint(point, x, elevation) {
+    return [point.x + x * point.scale, point.y - elevation * point.scale];
+  }
+
+  function drawMaroun(context, a, b, elapsed, ground) {
+    const z = (a.z + b.z) / 2;
+    if (!bridge || Math.abs(z - bridge.z) > 350) return false;
+    const top = bridge.length * 0.535;
+    const water = marounDam && z >= marounDam.z ? -3 : riverLevel;
+    const bX = riverCenter(b.z);
+    const aX = riverCenter(a.z);
+    const leftA = elevatedPoint(a, aX - top, 0);
+    const leftB = elevatedPoint(b, bX - top, 0);
+    const rightA = elevatedPoint(a, aX + top, 0);
+    const rightB = elevatedPoint(b, bX + top, 0);
+    polygon(context, ground, 0, a.y, Math.max(leftA[0], 0), a.y, Math.max(leftB[0], 0), b.y, 0, b.y);
+    polygon(context, ground, Math.min(rightA[0], width), a.y, width, a.y, width, b.y, Math.min(rightB[0], width), b.y);
+
+    function band(color, left, right, low, high) {
+      polygon(context, color, ...elevatedPoint(a, aX + left, low), ...elevatedPoint(a, aX + right, high),
+        ...elevatedPoint(b, bX + right, high), ...elevatedPoint(b, bX + left, low));
+    }
+
+    const shore = top - 19;
+    band("#447e7b", -shore, shore, water, water);
+    band("#3c716f", -shore + 7, shore - 13, water, water);
+    band("#538882", -shore, -shore + 4, water, water);
+    band("#548982", shore - 4, shore, water, water);
+    const wall = [
+      [top, 0, "#c8aa77"],
+      [top - 4, water * 0.31, "#a17f5b"],
+      [top - 10, water * 0.44, "#b8996f"],
+      [top - 14, water * 0.78, "#887250"],
+      [shore, water, "#b2996c"]
+    ];
+    for (let i = 1; i < wall.length; i++) {
+      const [upper, high] = wall[i - 1];
+      const [lower, low, shade] = wall[i];
+      band(shade, -upper, -lower, high, low);
+      band(shade, lower, upper, low, high);
+    }
+
+    const wavePoint = {
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      scale: (a.scale + b.scale) / 2
     };
-    const aWater = { ...a, x: a.x + a.scale * center(a.z) };
-    const bWater = { ...b, x: b.x + b.scale * center(b.z) };
-    const halfWidth = bridge.length / 2 * 1.07;
-    roadStrip(context, "#cfb58b", aWater, bWater, 0, halfWidth + 7);
-    roadStrip(context, "#88946d", aWater, bWater, 0, halfWidth + 2.4);
-    roadStrip(context, "#588e82", aWater, bWater, 0, halfWidth);
-    roadStrip(context, "#4c817a", aWater, bWater, -18, halfWidth * 0.58);
-    for (const [offset, span, color] of [[-60, 6, "#7ca798"], [-26, 13, "#6e9d8e"], [23, 9, "#79a894"], [57, 14, "#689886"]]) {
-      const into = Math.sin(elapsed * 1.8 + b.z * 0.11) * 5;
-      const wave = offset + into + 7 * Math.sin(b.z * 0.07 + offset);
-      const y = bWater.y + (aWater.y - bWater.y) * 0.46;
-      rectangle(context, color, bWater.x + (wave - span / 2) * bWater.scale, y, span * bWater.scale, 1);
+    for (const [offset, span] of [[-48, 9], [-19, 13], [14, 11], [42, 15]]) {
+      const wave = offset + Math.sin(elapsed * 1.6 + z * 0.12 + offset) * 4;
+      const [x, y] = elevatedPoint(wavePoint, (aX + bX) / 2 + wave, water);
+      rectangle(context, "#6e9f91", x, y, span * wavePoint.scale, 1);
+    }
+    return true;
+  }
+
+  function drawMarounDam(context, camera, project, elapsed) {
+    if (!marounDam) return;
+    const crest = marounDam.z;
+    const first = camera.z + near - crest;
+    if (first > 23 || crest - 50 > camera.z + viewDistance) return;
+    const center = riverCenter(crest);
+    const base = riverLevel;
+    const deck = 15;
+
+    function part(color, ...vertices) {
+      const visible = [];
+      let prior = vertices.at(-1);
+      for (const point of vertices) {
+        const [x, depth, y] = point;
+        if ((prior[1] >= first) !== (depth >= first)) {
+          const mix = (first - prior[1]) / (depth - prior[1]);
+          visible.push([prior[0] + (x - prior[0]) * mix, first, prior[2] + (y - prior[2]) * mix]);
+        }
+        if (depth >= first) visible.push(point);
+        prior = point;
+      }
+      if (visible.length < 3) return;
+      polygon(context, color, ...visible.flatMap(([offset, depth, elevation]) =>
+        elevatedPoint(project(crest + depth), center + offset, elevation)));
+    }
+
+    function face(color, left, right, depth, lower, upper) {
+      part(color, [left, depth, lower], [right, depth, lower], [right, depth, upper], [left, depth, upper]);
+    }
+
+    // Both abutments rise from the same rock banks that enclose the river.
+    for (const side of [-1, 1]) {
+      part("#977c59", [side * 98, 12, 0], [side * 65, -12, base + 5], [side * 45, 0, deck],
+        [side * 66, 4, deck + 3], [side * 78, 13, deck + 4], [side * 92, 23, 4]);
+      part("#b2976d", [side * 96, 12, 0], [side * 79, 6, 8], [side * 68, 4, deck + 3],
+        [side * 77, 12, deck + 4], [side * 92, 23, 4]);
+      part("#c6ae82", [side * 91, 13, 3], [side * 78, 7, 9], [side * 66, 4, deck + 3],
+        [side * 72, 8, deck + 3], [side * 83, 12, 8]);
+    }
+    part("#87816d", [-63, -13, base], [63, -13, base], [65, 0, deck], [-65, 0, deck]);
+    part("#ad9e7e", [-64, -8, -5], [64, -8, -5], [65, 0, deck], [-65, 0, deck]);
+    part("#c1b292", [-65, -0.5, deck], [65, -0.5, deck], [66, 7, deck], [-66, 7, deck]);
+    face("#e0cba0", -65, 65, -0.6, deck - 2, deck);
+    face("#565e56", -62, 62, -0.6, deck + 0.2, deck + 1.3);
+
+    // Spillway bays, with steel gates and a stepped concrete chute into the tailrace.
+    face("#424f49", -36, 18, -0.7, 2, 13);
+    for (let x = -36; x < 18; x += 13.5) {
+      face("#3c6964", x + 1.5, x + 12.5, -0.9, 4, 12.2);
+      face("#8dac99", x + 2, x + 12.2, -1, 10.6, 11.4);
+      face("#b2a689", x, x + 1.7, -1.2, 1.8, 13.6);
+      face("#d2bd94", x - 0.5, x + 2.6, -1.1, 13.6, deck);
+    }
+    face("#b2a689", 18, 19.7, -1.2, 1.8, deck);
+    for (let step = 0; step < 7; step++) {
+      const from = step * -5.8 - 1.2;
+      const to = from - 5.8;
+      const elevation = 2 - step * 2.55;
+      part(step % 2 ? "#729990" : "#86ada0",
+        [-34, from, elevation], [17, from, elevation], [18, to, elevation], [-35, to, elevation]);
+      face("#507d79", -35, 18, to, Math.max(base, elevation - 2.55), elevation);
+      face("#c5d2b1", -34, 17, to - 0.05, elevation - 0.65, elevation);
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? -35 : 18;
+        part("#a99c7e", [x, from, elevation], [x, to, elevation], [x, to, elevation + 2.6], [x, from, elevation + 2.6]);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = -33 + i * 8.7;
+      const depth = -46 + 2 * Math.sin(elapsed * 3 + i * 1.8);
+      part("#9bbca7", [x, depth, base + 0.1], [x + 5, depth + 1, base + 0.1],
+        [x + 6, depth - 3, base + 0.1], [x - 1, depth - 3, base + 0.1]);
+    }
+
+    // Powerhouse and forecourt on a foundation beside the outlet.
+    part("#928160", [-98, -48, -12], [-43, -48, -12], [-42, -23, -12], [-87, -23, -12]);
+    face("#756f57", -92, -43, -48, base, -12);
+    part("#a3916c", [-43, -48, base], [-43, -48, -12], [-42, -23, -12], [-42, -23, base]);
+    face("#d2ba92", -79, -47, -38, -12, 0);
+    part("#a39272", [-47, -38, -12], [-47, -24, -12], [-47, -24, 0], [-47, -38, 0]);
+    part("#68756b", [-80, -39, 0], [-46, -39, 0], [-46, -29, 4], [-80, -29, 4]);
+    part("#a29b7b", [-80, -29, 4], [-46, -29, 4], [-46, -23, 0], [-80, -23, 0]);
+    for (let x = -76; x < -50; x += 6) {
+      face("#526964", x, x + 4, -38.1, -6.5, -2.7);
+      face("#96aaa0", x, x + 4, -38.2, -3.4, -2.7);
+    }
+    for (let x = -67; x < -49; x += 7) {
+      face("#4b645e", x, x + 4.7, -48.1, base, -13.1);
+    }
+  }
+
+  function drawBridgePiers(context, camera, project) {
+    if (!bridge) return;
+    const start = bridge.z - bridge.length / 2;
+    const end = bridge.z + bridge.length / 2;
+    const first = Math.max(camera.z + near, start);
+    const last = Math.min(camera.z + viewDistance, end);
+    if (first >= last) return;
+    const front = project(first);
+    const back = project(last);
+    for (const side of [-1, 1]) {
+      const x = bridgeDeckEdge * side;
+      polygon(context, "#594f40", ...elevatedPoint(front, x, 0), ...elevatedPoint(back, x, 0),
+        ...elevatedPoint(back, x, -1.85), ...elevatedPoint(front, x, -1.85));
+      polygon(context, "#a3977e", ...elevatedPoint(front, x, 0), ...elevatedPoint(back, x, 0),
+        ...elevatedPoint(back, x, -0.45), ...elevatedPoint(front, x, -0.45));
+      for (const z of [start + 2.4, end - 2.4]) {
+        if (z < first || z > last) continue;
+        const bank = project(z);
+        const nearEdge = side * (bridgeDeckEdge - 0.4);
+        const bankEdge = side * (bridgeDeckEdge + 6.5);
+        polygon(context, "#7b7160", ...elevatedPoint(bank, nearEdge, 0.05), ...elevatedPoint(bank, bankEdge, 0.05),
+          ...elevatedPoint(bank, bankEdge + side * 4.5, -5.8), ...elevatedPoint(bank, nearEdge, -7.3));
+        polygon(context, "#c2b092", ...elevatedPoint(bank, nearEdge, 0.24), ...elevatedPoint(bank, bankEdge, 0.24),
+          ...elevatedPoint(bank, bankEdge, -0.75), ...elevatedPoint(bank, nearEdge, -0.75));
+      }
+    }
+    for (let z = end - 25; z > start + 15; z -= 34) {
+      if (z - 4.2 < camera.z + near || z > camera.z + viewDistance) continue;
+      const back = project(z);
+      const front = project(z - 4.2);
+      for (const side of [-1, 1]) {
+        const x = side * (bridgeDeckEdge - 0.7);
+        const outer = side * (bridgeDeckEdge + 0.3);
+        const foot = side * (bridgeDeckEdge + 10);
+        polygon(context, "#345e5e", ...elevatedPoint(front, foot - 5, riverLevel),
+          ...elevatedPoint(front, foot + 5, riverLevel), ...elevatedPoint(back, foot + 3, riverLevel),
+          ...elevatedPoint(back, foot - 4, riverLevel));
+        polygon(context, "#7d7765", ...elevatedPoint(back, outer, -0.8), ...elevatedPoint(back, foot, riverLevel),
+          ...elevatedPoint(front, foot, riverLevel), ...elevatedPoint(front, outer, -0.8));
+        polygon(context, "#b2a086", ...elevatedPoint(front, x - side * 2, -0.8),
+          ...elevatedPoint(front, outer, -0.8), ...elevatedPoint(front, foot, riverLevel),
+          ...elevatedPoint(front, foot - side * 5, riverLevel));
+        polygon(context, "#c7b99b", ...elevatedPoint(front, x - side * 2.5, -0.65),
+          ...elevatedPoint(front, outer + side * 0.6, -0.65), ...elevatedPoint(front, outer, -2.8),
+          ...elevatedPoint(front, x - side * 2, -2.8));
+      }
     }
   }
 
@@ -1550,6 +1686,7 @@
     const first = camera.z + near;
     let b = project(Math.ceil((camera.z + viewDistance) / segmentLength) * segmentLength);
     const edges = [b];
+    const slices = [];
     const yardEdge = [];
     const dashes = [];
     for (let z = b.z - segmentLength; z + segmentLength > first; z -= segmentLength) {
@@ -1563,15 +1700,15 @@
         if (yardEdge.length === 0) yardEdge.push(b);
         yardEdge.push(a);
       }
+      const ground = zagros ? (darker ? "#ad9167" : "#b69a72") :
+        coastal ? (darker ? "#c2b08b" : "#c8b791") : darker ? "#b99b75" : "#bea07b";
+      const river = zagros && drawMaroun(context, a, b, elapsed, ground);
       if (Math.round(a.y) > Math.round(b.y)) {
-        const ground = zagros ? (darker ? "#ad9167" : "#b69a72") :
-          coastal ? (darker ? "#c2b08b" : "#c8b791") : darker ? "#b99b75" : "#bea07b";
-        rectangle(context, ground, 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
-        if (zagros) {
-          for (const side of [-1, 1]) {
-            roadStrip(context, darker ? "#a58b63" : "#a98e65", a, b, side * 24, 8);
+        if (!river) {
+          rectangle(context, ground, 0, b.y, width, Math.round(a.y) - Math.round(b.y) + 1);
+          if (zagros) {
+            for (const side of [-1, 1]) roadStrip(context, darker ? "#a58b63" : "#a98e65", a, b, side * 24, 8);
           }
-          drawMaroun(context, a, b, elapsed);
         }
         if (coastal && (z < 620 || (z > 2350 && z < 3700) || z > 5250)) {
           roadStrip(context, "#dfd1a9", a, b, -31, 16);
@@ -1580,12 +1717,7 @@
         if (yard) {
           roadStrip(context, darker ? "#ae8b68" : "#b39270", a, b, 31, 23.8);
         }
-        const shoulder = deck ? "#888678" : zagros ? "#89734f" : coastal ? "#a99c77" : "#9b795a";
-        roadStrip(context, shoulder, a, b, 0, roadHalfWidth + 0.75);
-        roadStrip(context, coastal ? (darker ? "#45585f" : "#4b6065") : darker ? "#454851" : "#4b4d55", a, b, 0, roadHalfWidth);
-        for (const side of [-1, 1]) {
-          roadStrip(context, coastal ? (darker ? "#475c62" : "#4d6367") : darker ? "#474a52" : "#4d4f56", a, b, side * 3.0, 1.1);
-        }
+        slices.push({ a, b, darker, deck });
       }
       const dashStart = Math.max(a.z, z + 3);
       const dashEnd = z + 11;
@@ -1593,6 +1725,16 @@
         dashes.push([project(dashStart), project(dashEnd)]);
       }
       b = a;
+    }
+    drawMarounDam(context, camera, project, elapsed);
+    drawBridgePiers(context, camera, project);
+    for (const { a, b, darker, deck } of slices) {
+      const shoulder = deck ? "#8f8675" : zagros ? "#89734f" : coastal ? "#a99c77" : "#9b795a";
+      roadStrip(context, shoulder, a, b, 0, deck ? bridgeDeckEdge : roadHalfWidth + 0.75);
+      roadStrip(context, coastal ? (darker ? "#45585f" : "#4b6065") : darker ? "#454851" : "#4b4d55", a, b, 0, roadHalfWidth);
+      for (const side of [-1, 1]) {
+        roadStrip(context, coastal ? (darker ? "#475c62" : "#4d6367") : darker ? "#474a52" : "#4d4f56", a, b, side * 3.0, 1.1);
+      }
     }
     // Keep pixel coverage for markings thinner than one logical pixel.
     for (const side of [-1, 1]) {
@@ -1620,8 +1762,8 @@
         bx, b.y - upper * b.scale, ax, a.y - upper * a.scale);
     }
     for (const side of [-1, 1]) {
-      const edge = side * (roadHalfWidth + 0.72);
-      const inside = side * (roadHalfWidth + 0.48);
+      const edge = side * bridgeDeckEdge;
+      const inside = side * (bridgeDeckEdge - 0.27);
       wall("#696b62", first, last, edge, -0.31, 0.28);
       wall("#b9b29b", first, last, inside, 0, 0.25);
       for (let z = end - 0.65; z >= start; z -= 4.7) {
@@ -1683,6 +1825,11 @@
     for (let center = start + 2; center < end; center += 7) stripe("#d8c486", center, center + 2.8, -0.07, 0.07);
   }
 
+  function rampDeckHeight(ramp, z) {
+    const start = ramp.z - ramp.length / 2;
+    return ramp.rise * Math.max(0, Math.min(1, (z - start) / ramp.length));
+  }
+
   function drawRamp(context, camera, project) {
     if (!config.ramp) return;
     const ramp = config.ramp;
@@ -1695,7 +1842,7 @@
     const right = ramp.x + ramp.width / 2;
     function point(z, x, raised = true) {
       const p = project(z);
-      const rise = raised ? (ramp.rise ?? 0.45) * Math.max(0, Math.min(1, (z - start) / ramp.length)) : 0;
+      const rise = raised ? rampDeckHeight(ramp, z) : 0;
       return { x: p.x + x * p.scale, y: p.y - rise * p.scale };
     }
     const back = Math.max(first, start);
@@ -1703,8 +1850,9 @@
     const bl = point(back, left), br = point(back, right);
     const fl = point(front, left), fr = point(front, right);
     const groundLeft = point(front, left, false), groundRight = point(front, right, false);
-    polygon(context, "#35484a", bl.x, bl.y, groundLeft.x, groundLeft.y, fl.x, fl.y);
-    polygon(context, "#3b4b4b", br.x, br.y, groundRight.x, groundRight.y, fr.x, fr.y);
+    const groundBackLeft = point(back, left, false), groundBackRight = point(back, right, false);
+    polygon(context, "#35484a", bl.x, bl.y, fl.x, fl.y, groundLeft.x, groundLeft.y, groundBackLeft.x, groundBackLeft.y);
+    polygon(context, "#3b4b4b", br.x, br.y, fr.x, fr.y, groundRight.x, groundRight.y, groundBackRight.x, groundBackRight.y);
     polygon(context, "#8d826a", bl.x, bl.y, fl.x, fl.y, fr.x, fr.y, br.x, br.y);
     function paint(color, z1, z2, x1, x2) {
       const from = Math.max(back, z1), to = Math.min(front, z2);
@@ -2073,17 +2221,17 @@
     }
   }
 
-  function drawPlayerBody(context, layer, state, front) {
+  function drawPlayerBody(context, layer, state, front, elevation) {
     // The first row of the native sprite is the front bumper.
     const x = Math.round(front.x - coupe.width / 2);
-    const y = state.player.airHeight > 0 ? front.y : Math.round(front.y);
+    const y = elevation > 0 ? front.y : Math.round(front.y);
     if (!layer) {
       context.drawImage(coupe, x, y);
       return;
     }
 
     // Composite the rigid sprite above the pixel grid for subpixel vertical motion.
-    const amplitude = state.mode === "running" && !(state.player.airHeight > 0) ? 0.16 + 0.09 * Math.min(1, state.player.speed / 18) : 0;
+    const amplitude = state.mode === "running" && elevation === 0 ? 0.16 + 0.09 * Math.min(1, state.player.speed / 18) : 0;
     const vibration = Math.sin(state.elapsed * 2 * Math.PI * 10) * amplitude;
     layer.style.left = `${100 * x / width}%`;
     layer.style.top = `${100 * y / height}%`;
@@ -2117,6 +2265,19 @@
     return { player, sparks, sparkContext: sparks.getContext("2d") };
   }
 
+  function playerElevation(player) {
+    if (player.airHeight > 0) return player.airHeight;
+    const { ramp } = config;
+    if (!ramp) return 0;
+    const lip = ramp.z + ramp.length / 2;
+    const playerWidth = vehicles.player.width;
+    const sideOverhang = Math.max(0, Math.abs(player.x - ramp.x) - (ramp.width - playerWidth) / 2);
+    const widthCoverage = Math.max(0, 1 - sideOverhang / playerWidth);
+    const rearOverhang = Math.max(0, player.z - lip);
+    const deckCoverage = Math.max(0, 1 - rearOverhang / vehicles.player.length);
+    return rampDeckHeight(ramp, player.z) * widthCoverage * deckCoverage;
+  }
+
   function interpolateRenderState(state, previous, fraction) {
     const mix = (from, to) => from + (to - from) * fraction;
     const placeVehicle = (current, prior) => ({
@@ -2128,7 +2289,8 @@
       ...state,
       player: {
         ...placeVehicle(state.player, previous.player),
-        airHeight: mix(previous.player.airHeight ?? 0, state.player.airHeight ?? 0)
+        airHeight: mix(previous.player.airHeight ?? 0, state.player.airHeight ?? 0),
+        elevation: mix(playerElevation(previous.player), playerElevation(state.player))
       },
       target: placeVehicle(state.target, previous.target),
       trailer: state.trailer && previous.trailer ? placeVehicle(state.trailer, previous.trailer) : state.trailer,
@@ -2177,7 +2339,8 @@
       const x = point.x + player.x * point.scale;
       const front = project(player.z + vehicles.player.length / 2);
       front.x += player.x * front.scale;
-      drawPlayerEffects(context, state, x, point.y - (player.airHeight ?? 0) * front.scale);
+      const elevation = player.elevation ?? playerElevation(player);
+      drawPlayerEffects(context, state, x, point.y - elevation * point.scale);
       if (player.airHeight > 0) {
         const shadowWidth = 27 - Math.min(5, player.airHeight * 1.8);
         const shadowY = front.y + 31;
@@ -2186,9 +2349,9 @@
           front.x + shadowWidth * 0.65, shadowY - 4, front.x + shadowWidth, shadowY,
           front.x + shadowWidth * 0.6, shadowY + 4, front.x - shadowWidth * 0.6, shadowY + 4);
         context.globalAlpha = 1;
-        front.y -= player.airHeight * front.scale;
       }
-      drawPlayerBody(context, foreground?.player, state, front);
+      front.y -= elevation * front.scale;
+      drawPlayerBody(context, foreground?.player, state, front, elevation);
       if (foreground) {
         const { sparks, sparkContext } = foreground;
         if (!sparks.hidden) sparkContext.clearRect(0, 0, width, height);

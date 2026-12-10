@@ -30,6 +30,17 @@ function runup({ speed = 68, x = 3, stageIndex = 1, offset = 0.1 } = {}) {
   return { game, config, ramp, lip, state, tick, land };
 }
 
+test("Stage 2 and Stage 3 share the taller ramp at its original length", () => {
+  const { game } = runup();
+  const { z: stageTwoPosition, ...terminalRamp } = game.stages[1].ramp;
+  const { z: stageThreePosition, ...passRamp } = game.stages[2].ramp;
+  assert.notEqual(stageTwoPosition, stageThreePosition);
+  assert.deepEqual(terminalRamp, passRamp);
+  assert.equal(terminalRamp.length, 12);
+  assert.ok(terminalRamp.rise > 0.85);
+  assert.ok(terminalRamp.height > 2.55);
+});
+
 for (const stageIndex of [1, 2]) {
   test(`the Stage ${stageIndex + 1} ramp clears the whole intersection and lands once at eligible speeds`, () => {
     for (const speed of [48, 68, 80]) {
@@ -38,6 +49,8 @@ for (const stageIndex of [1, 2]) {
       tick();
       assert.ok(state.events.includes("rampLaunch"));
       assert.ok(state.player.airTime > 0);
+      assert.ok(state.player.airHeight >= ramp.rise && state.player.airHeight < ramp.rise + 0.15,
+        "the car takes off at the raised lip");
       const launchAt = dt * (lip - from) / (state.player.z - from);
       const launchSpeed = state.player.speed;
       let peak = state.player.airHeight;

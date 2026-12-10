@@ -126,7 +126,10 @@
     }
     player.airTime = Math.max(0, player.airTime - flightTime);
     const progress = 1 - player.airTime / ramp.airTime;
-    player.airHeight = 4 * ramp.height * progress * (1 - progress);
+    // The flight arc starts at the lip and returns to the road beyond the crossing.
+    const fromLip = Math.sqrt(ramp.height - ramp.rise);
+    const fromRoad = Math.sqrt(ramp.height);
+    player.airHeight = ramp.height - ((fromLip + fromRoad) * progress - fromLip) ** 2;
     if (player.airTime === 0) {
       player.airHeight = 0;
       state.events.push("rampLand");

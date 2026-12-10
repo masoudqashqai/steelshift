@@ -1,4 +1,4 @@
-# Steelshift V3
+# Steelshift V3.1
 
 Steelshift is a three-stage pixel-art arcade pursuit set in and around Khuzestan, Iran. Drive the S-91 GT from a steelworks bypass to the petrochemical coast and up into the Zagros, weaving through traffic to catch three fleeing targets.
 
@@ -16,11 +16,11 @@ Chase the Bypass Interceptor past the steelworks gate, slab yard, and process to
 
 ![The S-91 GT closing in on the T-74 Breakwater near the coast with an oil drop warning on the HUD](docs/screenshots/khor-musa-terminal.png)
 
-Follow the coastal road past oil rigs, pipelines, tank farms, and Persian signs. Land seven hits on the T-74 Breakwater within 48 seconds and watch for its oil slicks. The longer right-lane ramp after the green Boost pad clears the service-road junction. Another radio dispatch sends the chase into the Zagros. The coastal scenery draws on the area around Mahshahr. [Musa Bay reference](https://science.nasa.gov/earth/earth-observatory/musa-bay-iran-85354/)
+Follow the coastal road past oil rigs, pipelines, tank farms, and Persian signs. Land seven hits on the T-74 Breakwater within 48 seconds and watch for its oil slicks. The raised right-lane ramp after the green Boost pad clears the service-road junction. Another radio dispatch sends the chase into the Zagros. The coastal scenery draws on the area around Mahshahr. [Musa Bay reference](https://science.nasa.gov/earth/earth-observatory/musa-bay-iran-85354/)
 
 ### Maroun Pass
 
-Follow the Zagros road from Khuzestan toward Gachsaran. Cross the Maroun River downstream of a hydroelectric dam, pass steel lattice oil derricks, and take the right-lane ramp over a mountain service road. Get within 40 meters of the Maroun Hauler by the 3.92 km checkpoint. Land nine hits in 66 seconds, then stay with the cab after it drops the tanker. The cab takes nine more hits in 64 seconds. [Maroun River and reservoir reference](https://www.mdpi.com/2073-4441/12/3/814)
+Follow the Zagros road from Khuzestan toward Gachsaran. Cross the bridge above the Maroun River gorge downstream of a hydroelectric dam, pass steel lattice oil derricks, and take the right-lane ramp over a mountain service road. Get within 40 meters of the Maroun Hauler by the 3.92 km checkpoint. Land nine hits in 66 seconds, then stay with the cab after it drops the tanker. The cab takes nine more hits in 64 seconds. [Maroun River and reservoir reference](https://www.mdpi.com/2073-4441/12/3/814)
 
 ## How to play
 
@@ -41,7 +41,7 @@ Green Boost pads give a burst of speed and red hazards slow the car. Build closi
 
 ## Audio
 
-Each route has its own original synth loop. Slab Yard Bypass uses a slow minor-key motif with factory ambience, Khor Musa Terminal runs a darker bass line with a quicker beat, and Maroun Pass opens with “Maroun Ascent.” All three encounters start with the shared boss riff. “Last Light over Zagros” takes over as the cab makes its escape. Web Audio also synthesizes the engine, asphalt tire scrub, off-road grit, and event cues. The game remembers the sound setting when browser storage is available.
+Each route has its own original synth loop. Slab Yard Bypass uses a slow minor-key motif with factory ambience, Khor Musa Terminal runs a darker bass line with a quicker beat, and Maroun Pass opens with “Maroun Ascent.” All three encounters start with the shared boss riff. “Last Light over Zagros” takes over as the cab makes its escape, with dark synth, distorted guitar, industrial percussion, and a quiet flute line. Web Audio also synthesizes the engine, asphalt tire scrub, off-road grit, and event cues. The game remembers the sound setting when browser storage is available.
 
 ## Development
 
@@ -54,5 +54,7 @@ Run the gameplay regression tests from the repository root with Node.js.
 ```sh
 node --test
 ```
+
+For a local Stage 3 playtest, add `?stage=3` to the game URL. Press **Space** to start and replay Maroun Pass directly.
 
 GitHub Pages serves the static game from the root of `main`. [Changelog](CHANGELOG.md)

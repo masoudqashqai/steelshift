@@ -5,7 +5,7 @@
   const segmentLength = 20;
   const maxSpeed = 68;
   const boost = { duration: 2.4, speedBonus: 12 };
-  const launchRamp = { x: 3, width: 4.5, length: 26, rise: 0.85, minSpeed: 48, airTime: 0.92, height: 2.55 };
+  const launchRamp = { x: 3, width: 4.5, length: 12, rise: 1.55, minSpeed: 48, airTime: 0.92, height: 4.05 };
   const shared = {
     width: 320,
     height: 240,
@@ -107,7 +107,7 @@
         slipDuration: 0.75,
       },
     },
-    ramp: { ...launchRamp, z: 1545 },
+    ramp: { ...launchRamp, z: 1552 },
     junction: { z: 1578, length: 26 },
     target: { x: -2.9, z: 640, speed: 46 },
     trucks: [
@@ -124,7 +124,7 @@
     ],
     boostPads: [
       { x: -3, z: 540, width: 3.2, length: 16 },
-      { x: 3, z: 1520, width: 3.2, length: 16 },
+      { x: 3, z: 1530, width: 3.2, length: 16 },
       { x: -3, z: 2320, width: 3.2, length: 16 },
       { x: 3, z: 3160, width: 3.2, length: 16 },
     ],
@@ -180,7 +180,7 @@
       target: { width: 2.55, length: 14.8 },
       targetCab: { width: 2.45, length: 5.7 },
     },
-    ramp: { ...launchRamp, z: 2227 },
+    ramp: { ...launchRamp, z: 2234 },
     junction: { z: 2260, length: 26 },
     target: { x: -2.9, z: 705, speed: 45 },
     trucks: [
@@ -198,7 +198,7 @@
     boostPads: [
       { x: 3, z: 720, width: 3.2, length: 16 },
       { x: -3, z: 1450, width: 3.2, length: 16 },
-      { x: 3, z: 2202, width: 3.2, length: 16 },
+      { x: 3, z: 2212, width: 3.2, length: 16 },
       { x: -3, z: 2920, width: 3.2, length: 16 },
       { x: 3, z: 3660, width: 3.2, length: 16 },
     ],

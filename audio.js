@@ -62,18 +62,32 @@
     [37, [49, 56, 64]], [33, [45, 52, 61]], [40, [52, 59, 68]], [35, [47, 54, 63]],
     [37, [49, 56, 64]], [33, [45, 52, 61]], [42, [54, 61, 69]], [44, [56, 63, 72]],
   ];
-  const finalBossMelody = [
-    [[0, 68, 2.2], [3, 76, 2.5], [6, 78, 1.65], [8, 80, 5.2], [14, 76, 1.6]],
-    [[0, 81, 4.7], [6, 76, 1.8], [8, 80, 3.2], [12, 78, 2.4], [15, 76, 0.85]],
-    [[0, 76, 3.3], [4, 83, 3.5], [8, 81, 2.5], [11, 80, 2.5], [14, 78, 1.7]],
-    [[0, 78, 4.5], [6, 75, 1.85], [8, 78, 2.3], [11, 80, 4.8]],
-    [[0, 76, 2.2], [3, 80, 2.5], [6, 85, 1.85], [8, 83, 2.55], [11, 80, 4.7]],
-    [[0, 81, 4.7], [6, 76, 1.6], [8, 78, 1.8], [10, 80, 1.75], [12, 81, 3.7]],
-    [[0, 85, 4.75], [6, 83, 1.8], [8, 81, 2.85], [11, 78, 2.7], [14, 76, 1.75]],
-    [[0, 75, 2.8], [3, 80, 2.6], [6, 84, 1.7], [8, 87, 4.4], [13, 84, 2.65]],
+  const cabSynthPhrase = [
+    [[0, 49, 3.6], [5, 56, 1.65], [8, 52, 4.8], [14, 50, 1.6]],
+    [[0, 49, 3.1], [6, 52, 1.65], [8, 57, 4.7], [14, 56, 1.6]],
+    [[0, 52, 3.8], [6, 59, 1.7], [8, 56, 4.8], [14, 54, 1.4]],
+    [[0, 54, 3.1], [5, 51, 2.4], [8, 59, 3.4], [12, 56, 3.65]],
+    [[0, 49, 3.6], [5, 56, 1.6], [8, 61, 4.7], [14, 64, 1.6]],
+    [[0, 57, 3.5], [6, 52, 1.65], [8, 64, 4.3], [13, 61, 2.7]],
+    [[0, 54, 3.8], [5, 57, 2.3], [8, 66, 4.6], [14, 64, 1.5]],
+    [[0, 56, 2.9], [4, 51, 2.7], [8, 60, 3.8], [12, 56, 2.65]],
   ];
-  const finalBossBass = [[0, 0, 1.8], [2, 0, 0.8], [3, 0, 0.85], [4, 7, 1.65], [6, 0, 1.65],
-    [8, 0, 1.8], [10, 0, 0.8], [11, 12, 0.8], [12, 7, 1.55], [14, 0, 1.7]];
+  const cabGuitarRiffs = [
+    [[0, 0, 1.82], [2, 0, 0.83], [3, 0, 0.82], [4, 0, 0.85], [6, 3, 1.65], [8, 0, 1.76],
+      [10, 0, 0.82], [11, 0, 0.82], [12, 0, 0.85], [14, 1, 0.85], [15, 0, 0.86]],
+    [[0, 0, 2.35], [3, 0, 0.82], [4, 0, 0.8], [6, 0, 0.82], [7, 0, 0.82], [8, 7, 1.74],
+      [10, 0, 0.83], [11, 0, 0.81], [12, 0, 1.62], [14, 3, 0.84], [15, 5, 0.83]],
+    [[0, 0, 1.82], [2, 0, 0.82], [3, 0, 0.83], [4, 0, 0.84], [6, 7, 1.71], [8, 0, 1.8],
+      [10, 0, 0.81], [11, 0, 0.82], [12, 0, 0.89], [14, 5, 0.83], [15, 7, 0.84]],
+    [[0, 0, 2.58], [3, 0, 0.8], [4, 0, 0.83], [6, 0, 0.83], [7, 0, 0.85], [8, 0, 1.7],
+      [10, 0, 0.88], [11, 0, 0.86], [12, 1, 1.56], [14, 0, 0.76], [15, 1, 0.73]],
+  ];
+  const cabFlute = [
+    [], [[9, 76, 2.2], [12, 73, 3.5]],
+    [[1, 76, 4.65], [8, 80, 2.1], [11, 78, 3.8]], [],
+    [], [[9, 76, 2.15], [12, 81, 3.55]],
+    [[1, 78, 4.2], [7, 81, 3.1], [12, 76, 2.75]], [[4, 75, 3.2], [9, 80, 4.2]],
+  ];
   const approachKinds = ["approach", "approach2", "approach3"];
   const musicLevels = { approach: 0.57, approach2: 0.52, approach3: 0.54, boss: 0.48, finalBoss: 0.52 };
   const crossfade = 0.28;
@@ -166,15 +180,93 @@
     };
   }
 
-  function synthBrass(note) {
+  function cabSynth(note) {
     const pitch = frequency(note);
     return (time, position) => {
-      const angle = tau * pitch * time + 0.17 * Math.sin(tau * 5.4 * time) * Math.min(1, time * 4);
-      const swell = Math.min(1, time * 43, (1 - position) * 7);
-      const bite = 0.3 + 0.29 * Math.exp(-time * 11);
-      return swell * (0.72 * Math.sin(angle + bite * Math.sin(angle * 2)) + 0.24 * Math.sin(angle * 0.997) +
-        0.21 * Math.sin(angle * 2) + 0.11 * Math.sin(angle * 4));
+      const angle = tau * pitch * time;
+      const envelope = Math.min(1, time * 65, (1 - position) * 7);
+      const filter = 0.46 + 0.27 * Math.sin(tau * 5.1 * time) + 0.49 * Math.exp(-time * 13);
+      const pulse = Math.sin(angle) + filter * (0.44 * Math.sin(angle * 3) + 0.22 * Math.sin(angle * 5)) +
+        0.27 * Math.sin(angle * 1.006);
+      return envelope * pulse * (0.83 + 0.17 * Math.sin(tau * 12 * time));
     };
+  }
+
+  function guitarString(pitch, decay, noise) {
+    // The delay loop sustains a plucked string. The averaging filter damps its upper harmonics.
+    const delay = sampleRate / pitch - 0.5;
+    const lag = Math.floor(delay);
+    const fraction = delay - lag;
+    const string = new Float32Array(lag + 1);
+    for (let i = 0; i < string.length; i++) {
+      const position = i / lag;
+      const shape = Math.min(position / 0.17, (1 - position) / 0.83);
+      string[i] = 0.98 * (shape - 0.5) + 0.29 * noise();
+    }
+    let cursor = 0;
+    let previous = 0;
+    return () => {
+      const next = (cursor + 1) % string.length;
+      const signal = string[next] + (string[cursor] - string[next]) * fraction;
+      string[cursor] = (signal + previous) * 0.5 * decay;
+      previous = signal;
+      cursor = next;
+      return signal;
+    };
+  }
+
+  function rhythmGuitar(note, muted, tuning, noise) {
+    const pitch = frequency(note) * tuning;
+    const decay = muted ? 0.93 : 0.995;
+    const root = guitarString(pitch, decay, noise);
+    const fifth = muted ? null : guitarString(pitch * 2 ** (7 / 12), decay, noise);
+    const octave = muted ? null : guitarString(pitch * 2, decay, noise);
+    let cabinet = 0;
+    let low = 0;
+    return (time, position) => {
+      const powerChord = muted ? 0 : 0.67 * fifth() + 0.34 * octave();
+      const pick = 0.12 * noise() * Math.exp(-time * 165);
+      const overdrive = (root() + powerChord + pick) * 11;
+      const clipped = overdrive / (0.7 + Math.abs(overdrive));
+      cabinet += (clipped - cabinet) * (muted ? 0.29 : 0.43);
+      low += (cabinet - low) * 0.022;
+      const envelope = muted ? Math.exp(-time * 14) : 1 - position * 0.46;
+      return (cabinet - low * 0.82) * envelope;
+    };
+  }
+
+  function breathFlute(note, noise) {
+    const pitch = frequency(note);
+    let breath = 0;
+    return (time, position) => {
+      breath += (noise() - breath) * 0.13;
+      const bend = 0.48 * Math.sin(tau * 5.3 * time) * Math.min(1, time * 3) - 0.33 * Math.exp(-time * 36);
+      const angle = tau * pitch * time + bend;
+      const envelope = Math.min(1, time * 19, (1 - position) * 6);
+      return envelope * (0.86 * Math.sin(angle) + 0.14 * Math.sin(angle * 2) + 0.26 * breath);
+    };
+  }
+
+  function metalKick(time) {
+    const thump = Math.sin(tau * (50 * time + 2.5 * (1 - Math.exp(-time * 69)))) * Math.exp(-time * 25);
+    const snap = Math.sin(tau * (2830 * time - 4100 * time * time)) * Math.exp(-time * 153);
+    return 0.86 * thump + 0.29 * snap;
+  }
+
+  function metalSnare(noise) {
+    let previous = 0;
+    return (time) => {
+      const grit = noise();
+      const wire = (grit - previous * 0.79) * Math.exp(-time * 34);
+      previous = grit;
+      const shell = Math.sin(tau * 183 * time) + 0.38 * Math.sin(tau * 297 * time);
+      return 0.60 * wire + 0.38 * shell * Math.exp(-time * 25);
+    };
+  }
+
+  function steelStrike(time) {
+    const plate = Math.sin(tau * 413 * time) + 0.52 * Math.sin(tau * 713 * time) + 0.26 * Math.sin(tau * 1327 * time);
+    return plate * Math.exp(-time * 15);
   }
 
   function floorTom(time) {
@@ -309,39 +401,63 @@
   }
 
   function* makeFinalBoss(context) {
-    const tick = 15 / 152;
-    const track = context.createBuffer(1, Math.round(finalBossChords.length * 16 * tick * sampleRate), sampleRate);
-    const samples = track.getChannelData(0);
+    const tick = 15 / 158;
+    const track = context.createBuffer(2, Math.round(finalBossChords.length * 16 * tick * sampleRate), sampleRate);
+    const left = track.getChannelData(0);
+    const right = track.getChannelData(1);
+    const center = new Float32Array(left.length);
     const noise = noiseGenerator(0x87a9f3);
+    const guitarNoise = noiseGenerator(0x4ab381);
     for (const [bar, [root, chord]] of finalBossChords.entries()) {
       const base = bar * 16 * tick;
       for (const note of chord) {
-        write(samples, base, 16.25 * tick, 0.061, stringPad(note));
-        for (const step of [0, 6, 12]) {
-          write(samples, base + step * tick, 1.65 * tick, 0.062, synthBrass(note));
-        }
+        write(center, base, 16.25 * tick, 0.046, stringPad(note));
       }
-      for (const [step, pitch, duration] of finalBossBass) {
-        write(samples, base + step * tick, duration * tick, step % 8 === 0 ? 0.31 : 0.23, fmBass(root + pitch));
+      for (const [step, pitch, duration] of cabGuitarRiffs[bar % cabGuitarRiffs.length]) {
+        const note = root + pitch;
+        const at = base + step * tick;
+        const muted = duration < 1;
+        const level = muted ? 0.31 : 0.39;
+        write(left, at, duration * tick, level, rhythmGuitar(note, muted, 0.998, guitarNoise));
+        write(right, at + (step % 2 ? 0.009 : 0.005), duration * tick, level,
+          rhythmGuitar(note, muted, 1.003, guitarNoise));
+        write(center, at, duration * tick, muted ? 0.15 : 0.23, fmBass(note));
       }
       yield;
-      for (const [step, note, duration] of finalBossMelody[bar]) {
-        write(samples, base + step * tick, duration * tick, 0.25, synthBrass(note));
-        write(samples, base + step * tick, duration * tick, 0.074, synthBrass(note - 12));
+      for (const [step, note, duration] of cabSynthPhrase[bar]) {
+        write(center, base + step * tick, duration * tick, 0.16, cabSynth(note));
+        write(center, base + (step + 3) * tick, duration * tick * 0.74, 0.033, cabSynth(note + 12));
       }
-      for (const step of [0, 3, 6, 8, 10, 14]) {
-        write(samples, base + step * tick, 0.14, step % 8 === 0 ? 0.29 : 0.17, kick);
+      for (const [step, note, duration] of cabFlute[bar]) {
+        write(center, base + step * tick, duration * tick, 0.099, breathFlute(note, noise));
+        write(right, base + (step + 2.5) * tick, duration * tick, 0.035, breathFlute(note, noise));
+      }
+      for (const step of [0, 2, 3, 6, 8, 10, 11, 14, 15]) {
+        write(center, base + step * tick, 0.13, step % 8 === 0 ? 0.43 : 0.28, metalKick);
       }
       for (const step of [4, 12]) {
-        write(samples, base + step * tick, 0.13, 0.21, snare(noise, 195));
-        write(samples, base + step * tick, 0.18, 0.1, floorTom);
+        write(center, base + step * tick, 0.16, 0.31, metalSnare(noise));
       }
-      for (const step of [2, 5, 7, 9, 11, 13, 15]) {
-        write(samples, base + step * tick, 0.047, 0.053, (time) => (noise() - noise()) * Math.exp(-time * 106));
+      for (const step of [0, 3, 6, 8, 11, 13]) {
+        write(center, base + step * tick, 0.064, 0.067, (time) => (noise() - noise()) * Math.exp(-time * 89));
       }
-      if (bar === 3 || bar === 7) {
-        write(samples, base + 14 * tick, 0.21, 0.16, floorTom);
-        write(samples, base + 15.3 * tick, 0.18, 0.14, floorTom);
+      for (const step of [1.5, 9.5, 13.5]) {
+        write(step === 9.5 ? left : right, base + step * tick, 0.24, 0.12, steelStrike);
+      }
+      if (bar % 4 === 3) {
+        write(center, base + 13.5 * tick, 0.19, 0.17, floorTom);
+        write(center, base + 15 * tick, 0.17, 0.18, floorTom);
+      }
+      yield;
+    }
+    // Keep the kick and bass centered while the two guitar takes stay distinct in stereo.
+    for (let start = 0; start < center.length; start += sampleRate) {
+      const end = Math.min(start + sampleRate, center.length);
+      for (let i = start; i < end; i++) {
+        const leftTake = left[i];
+        const rightTake = right[i];
+        left[i] = 0.83 * center[i] + 0.88 * leftTake + 0.21 * rightTake;
+        right[i] = 0.83 * center[i] + 0.88 * rightTake + 0.21 * leftTake;
       }
       yield;
     }

@@ -46,10 +46,14 @@
   const interludeBlack = byId("interlude-black");
   const splitCaption = byId("split-caption");
 
+  const { hostname, protocol, search } = window.location;
+  const localPreview = protocol === "file:" || ["127.0.0.1", "localhost", "[::1]"].includes(hostname);
+  const debugStageThree = localPreview && new URLSearchParams(search).get("stage") === "3";
+  const startingStage = debugStageThree ? 2 : 0;
   const panels = {
     ready: ["Pursuit ready", "", "Start chase", "Space"],
     paused: ["Paused", "", "Resume chase", "Esc"],
-    won: ["Mission complete", "All three targets have stopped.", "Run again", "Space"],
+    won: ["Mission complete", debugStageThree ? "The Maroun Hauler has stopped." : "All three targets have stopped.", "Run again", "Space"],
     lost: ["Mission failed", "The target reached the exit before engagement.", "Retry chase", "Space"],
   };
 
@@ -71,8 +75,8 @@
   const scene = renderer.create(canvas);
   const sound = audio.create();
   const controls = input.create({ start, pause: togglePause, sound: toggleSound });
-  let state = simulation.createState();
-  let stage = stages[0];
+  let state = simulation.createState(Math.random, startingStage);
+  let stage = stages[startingStage];
   let muted = readPreference(soundKey) === "1";
   let healthPips;
   let shownHealth;
@@ -136,7 +140,7 @@
     if (state.mode === "running" || state.mode === "paused" || state.mode === "detaching") return;
     sound.unlock();
     sound.begin();
-    const stageIndex = state.mode === "won" ? 0 : state.stageIndex;
+    const stageIndex = state.mode === "won" ? startingStage : state.stageIndex;
     const stageChanged = stageIndex !== state.stageIndex;
     state = simulation.createState(Math.random, stageIndex);
     if (stageChanged) updateStage();
@@ -271,7 +275,9 @@
     const [title, copy, label, key] = panel;
     panelTitle.textContent = title;
     const { range, health, duration } = stage.encounter;
-    panelCopy.textContent = shownMode === "ready" ? `Close to ${range} m, then land ${health} rear or side hits in ${duration} s.` :
+    const instructions = debugStageThree ? `Close to ${range} m. Land ${health} hits on the tanker and ${stage.encounter.secondPhase.health} on the cab.` :
+      `Close to ${range} m, then land ${health} rear or side hits in ${duration} s.`;
+    panelCopy.textContent = shownMode === "ready" ? instructions :
       state.failure === "timeout" ? "Time ran out during the fight." : copy;
     panelCopy.hidden = !panelCopy.textContent;
     actionLabel.textContent = label;
