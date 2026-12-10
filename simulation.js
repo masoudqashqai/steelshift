@@ -45,6 +45,11 @@
       oilWindup: 0,
       oilPreparing: false,
       nextOilAt: encounter.oil?.firstAt ?? Infinity,
+      brakeWarning: 0,
+      brakeActive: 0,
+      brakeRecovery: 0,
+      brakeAttempts: 0,
+      nextBrakeAt: encounter.brakeCheck?.firstAt ?? Infinity,
     };
   }
 
@@ -214,6 +219,41 @@
     state.events.push("engage");
   }
 
+  function advanceBossBrake(state, check, encounterTime, bumperGap, lateralGap, dt) {
+    const { boss, player, target } = state;
+    boss.brakeRecovery = Math.max(0, boss.brakeRecovery - dt);
+    if (boss.brakeActive > 0) {
+      boss.brakeActive = Math.max(0, boss.brakeActive - dt);
+      if (boss.brakeActive === 0) boss.brakeRecovery = check.recoveryDuration;
+      return;
+    }
+
+    const linedUp = lateralGap <= check.alignment && player.airTime === 0;
+    const inRange = bumperGap > 1.5 && bumperGap <= check.range;
+    if (boss.brakeWarning > 0) {
+      boss.brakeWarning = Math.max(0, boss.brakeWarning - dt);
+      if (boss.brakeWarning > 0) return;
+      if (linedUp && inRange && player.speed >= target.speed - 3) {
+        boss.brakeActive = check.activeDuration;
+        state.events.push("brakeCheck");
+      } else {
+        boss.brakeRecovery = check.recoveryDuration;
+      }
+      return;
+    }
+
+    if (!linedUp || !inRange || boss.brakeRecovery > 0 || boss.oilPreparing ||
+      boss.brakeAttempts >= check.maxChecks || encounterTime < boss.nextBrakeAt ||
+      boss.timeLeft <= check.warningDuration + check.activeDuration) return;
+    // Leave room for the warning even when the driver approaches on Boost.
+    const closingSpeed = Math.max(0, player.speed - target.speed);
+    if (bumperGap < 2 + closingSpeed * check.warningDuration) return;
+    boss.brakeWarning = check.warningDuration;
+    boss.brakeAttempts += 1;
+    boss.nextBrakeAt = encounterTime + check.interval;
+    state.events.push("brakeWarning");
+  }
+
   function advanceTarget(state, previousX, previousZ, dt) {
     const config = stageConfig(state);
     const encounter = encounterFor(state, config);
@@ -239,6 +279,11 @@
       const gap = target.z - previousZ;
       const lateralGap = Math.abs((previousX + player.x) / 2 - target.x);
       const outsideLane = smooth(clamp((lateralGap - 1.45) / 0.65, 0, 1));
+      const brakeCheck = encounter.brakeCheck;
+      if (brakeCheck) {
+        const bumperGap = gap - (config.vehicles.player.length + targetDimensions(state, config).length) / 2;
+        advanceBossBrake(state, brakeCheck, encounterTime, bumperGap, lateralGap, dt);
+      }
       // A side impact opens a temporary gap before the next flank opportunity.
       const recovery = Math.max(0, boss.cooldown - hitCooldown) / (sideRecoveryTime - hitCooldown);
       const desiredGap = flankGap + 5 * recovery;
@@ -255,6 +300,8 @@
           rearCruiseSpeed, Math.min(90, player.speed + 14));
         goal = Math.max(goal, oilPace);
       }
+      if (boss.brakeActive > 0) goal -= brakeCheck.speedDrop * (1 - outsideLane);
+      if (boss.brakeRecovery > 0) goal -= brakeCheck.recoverySpeedDrop * (1 - outsideLane);
       const urgency = outsideLane * smooth(clamp((10 - gap) / 8, 0, 1));
       const closingSpeed = Math.max(0, player.speed - target.speed);
       const accelerate = boss.sideEscape > 0 ? 48 : boss.oilPreparing ? 40 :
@@ -271,9 +318,11 @@
     const encounter = encounterFor(state, config);
     const oil = encounter.oil;
     const { boss, player, target } = state;
-    if (!oil || state.phase !== "boss" || boss.disabled) return;
+    if (!oil || state.phase !== "boss" || boss.disabled ||
+      boss.brakeWarning > 0 || boss.brakeActive > 0 || boss.brakeRecovery > 0) return;
     const encounterTime = encounter.duration - boss.timeLeft;
-    if (!boss.oilPreparing && boss.oilAttempts < oil.maxDrops && encounterTime >= boss.nextOilAt) {
+    if (!boss.oilPreparing && boss.oilAttempts < oil.maxDrops && encounterTime >= boss.nextOilAt &&
+      boss.timeLeft > oil.warningDuration) {
       boss.oilPreparing = true;
       boss.oilWarning = oil.warningDuration;
       boss.oilWindup = 0;
@@ -322,6 +371,9 @@
       boss.warning = 0;
       boss.oilWarning = 0;
       boss.oilPreparing = false;
+      boss.brakeWarning = 0;
+      boss.brakeActive = 0;
+      boss.brakeRecovery = 0;
       if (boss.phase === 1 && stageConfig(state).encounter.secondPhase) {
         state.mode = "detaching";
         state.split = { time: 0, player: { ...player }, target: { ...target } };
@@ -382,7 +434,14 @@
       player.x = clamp(target.x + direction * sideClearance, -shoulderLimit, shoulderLimit);
     }
 
-    if (newContact && boss.cooldown === 0 && (rearHit || crossingSide)) {
+    if (newContact && boss.brakeActive > 0 && rearHit) {
+      const check = encounterFor(state, config).brakeCheck;
+      boss.brakeActive = 0;
+      boss.brakeRecovery = check.recoveryDuration;
+      player.speed = Math.min(player.speed, Math.max(0, target.speed - check.rebound));
+      player.hitTimer = Math.max(0.28, player.hitTimer);
+      state.events.push("brakeCounter");
+    } else if (newContact && boss.cooldown === 0 && (rearHit || crossingSide)) {
       if (crossingSide) {
         const overlapRear = Math.max(-targetHalfLength, contactEnd - playerHalfLength);
         const overlapFront = Math.min(targetHalfLength, contactEnd + playerHalfLength);

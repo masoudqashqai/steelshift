@@ -90,6 +90,9 @@
   ];
   const approachKinds = ["approach", "approach2", "approach3"];
   const musicLevels = { approach: 0.57, approach2: 0.52, approach3: 0.54, boss: 0.48, finalBoss: 0.52 };
+  const musicDuckEvents = new Set([
+    "boost", "bossHit", "slag", "repair", "oil", "steelSpill", "oilWarning", "oilDrop", "brakeWarning", "brakeCheck",
+  ]);
   const crossfade = 0.28;
 
   function noiseGenerator(seed = 0x5ca11ab) {
@@ -512,6 +515,7 @@
       engage: 0.31, boost: 0.46, truckHit: 0.28, trafficHit: 0.21, bossHit: 0.37,
       slag: 0.39, repair: 0.29, oil: 0.28, steelSpill: 0.36, win: 0.93, lose: 0.75,
       oilWarning: 0.43, oilDrop: 0.36, relay: 0.38,
+      brakeWarning: 0.29, brakeCheck: 0.46, brakeCounter: 0.19,
       rampLaunch: 0.3, rampLand: 0.2, detach: 0.96,
     }[event];
     if (!duration) return null;
@@ -541,6 +545,23 @@
         const valve = Math.sin(tau * (117 * time - 98 * time * time)) * Math.exp(-time * 32);
         return (splash * 0.78 + valve * 0.22) * Math.sin(Math.PI * position) ** 1.5;
       });
+    } else if (event === "brakeWarning") {
+      write(samples, 0, 0.083, 0.28, alarmLead(81));
+      write(samples, 0.125, 0.137, 0.25, alarmLead(76));
+    } else if (event === "brakeCheck") {
+      write(samples, 0, 0.085, 0.13, (time) => metallicTap(time) * Math.exp(-time * 47));
+      let chamber = 0;
+      write(samples, 0.012, 0.448, 0.54, (time, position) => {
+        const grit = noise();
+        chamber += (grit - chamber) * 0.23;
+        const hiss = 0.66 * (grit - chamber) + 0.34 * chamber;
+        const tire = Math.sin(tau * (1030 * time - 755 * time * time) + 1.1 * Math.sin(tau * 63 * time));
+        const airRelease = Math.min(1, time * 90) * (1 - position) ** 2.4;
+        return airRelease * (hiss + 0.29 * tire * Math.exp(-time * 7));
+      });
+    } else if (event === "brakeCounter") {
+      write(samples, 0, 0.19, 0.18, floorTom);
+      write(samples, 0.013, 0.095, 0.087, snare(noise, 136));
     } else if (event === "relay") {
       write(samples, 0, 0.065, 0.13, mutedKeys(76));
       write(samples, 0.13, 0.17, 0.11, mutedKeys(69));
@@ -884,7 +905,7 @@
       const buffer = cues.get(event);
       if (!buffer) return;
       const now = context.currentTime;
-      if (transport && ["boost", "bossHit", "slag", "repair", "oil", "steelSpill", "oilWarning", "oilDrop"].includes(event)) {
+      if (transport && musicDuckEvents.has(event)) {
         const volume = transport.musicBus.gain;
         volume.cancelScheduledValues(now);
         volume.setValueAtTime(volume.value, now);

@@ -1,5 +1,11 @@
 # Changelog
 
+## V3.3
+
+- Redrew the Maroun Hauler's detached cab with a deeper chassis, twin rear tires, and progressive damage.
+- Matched the tanker mirrors and anchored each turn signal and brake flash to its rear lens.
+- Added a telegraphed brake check and one oil drop to the detached-cab chase. The cab slows briefly after each check, giving the player an opening.
+
 ## V3.2
 
 - Staggered Maroun Pass traffic across both lanes to leave space for alternating passes.

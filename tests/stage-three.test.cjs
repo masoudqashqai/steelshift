@@ -63,6 +63,7 @@ function steerTowardRoute(state) {
     hazard.z + hazard.length / 2 > player.z && hazard.z - hazard.length / 2 < player.z + 80);
   if (hazard && Math.abs(hazard.x - aim) < 2.6) aim = hazard.x > 0 ? -3 : 3;
   if (boss.oilWarning > 0) aim = boss.oilLane > 0 ? -3 : 3;
+  if (boss.brakeWarning > 0 || boss.brakeActive > 0) aim = target.x > 0 ? -3 : 3;
   return Math.abs(aim - player.x) < 0.22 ? 0 : Math.sign(aim - player.x);
 }
 
@@ -72,6 +73,8 @@ for (const optionalTraps of [false, true]) {
     const modes = [];
     const hits = [0, 0];
     const events = [];
+    const cabEvents = [];
+    const brakeWarningTimes = [];
     const { duration, secondPhase } = config.encounter;
     const maximumTime = config.engagementDeadline / config.target.speed + duration +
       secondPhase.cutsceneDuration + secondPhase.duration;
@@ -79,9 +82,16 @@ for (const optionalTraps of [false, true]) {
       const { mode, boss: { phase } } = state;
       simulation.step(state, { ...throttle, steer: steerTowardRoute(state) }, dt);
       if (state.mode !== mode) modes.push(state.mode);
+      assert.ok(!state.boss.oilWarning || (!state.boss.brakeWarning && !state.boss.brakeActive),
+        "the cab never announces oil and braking together");
       for (const event of state.events.splice(0)) {
         if (event === "bossHit") hits[phase - 1] += 1;
         if (event === "engage") assert.ok(state.target.z < config.engagementDeadline);
+        if (phase === 2) cabEvents.push(event);
+        if (event === "brakeWarning") {
+          assert.equal(phase, 2);
+          brakeWarningTimes.push(secondPhase.duration - state.boss.timeLeft);
+        }
         events.push(event);
       }
     }
@@ -92,6 +102,12 @@ for (const optionalTraps of [false, true]) {
     assert.equal(state.target.speed, 0);
     assert.equal(state.boss.hp, 0);
     assert.equal(state.boss.disabled, true);
+    assert.ok(state.boss.timeLeft > 5, "reacting to both counters should leave time for all nine cab hits");
+    assert.equal(brakeWarningTimes.length, 2);
+    assert.ok(brakeWarningTimes[1] - brakeWarningTimes[0] >= secondPhase.brakeCheck.interval - dt);
+    assert.equal(cabEvents.filter((event) => event === "oilDrop").length, 1);
+    assert.equal(cabEvents.includes("brakeCheck"), false);
+    assert.equal(cabEvents.includes("brakeCounter"), false);
     for (const expected of ["engage", "rampLaunch", "rampLand", "detach", "win"]) {
       assert.equal(events.filter((event) => event === expected).length, 1);
     }
@@ -110,6 +126,86 @@ function startDetachment() {
   simulation.step(state, throttle, dt);
   assert.equal(state.mode, "detaching", "the ninth hit can land on the last tick of the tanker timer");
   return state;
+}
+
+function startCabWarning() {
+  const state = startDetachment();
+  const { brakeCheck, cutsceneDuration, duration, speed } = config.encounter.secondPhase;
+  simulation.step(state, throttle, cutsceneDuration);
+  const { boss, player, target } = state;
+  const x = target.x;
+  const bumperGap = (config.vehicles.player.length + config.vehicles.targetCab.length) / 2;
+  Object.assign(boss, { timeLeft: duration - brakeCheck.firstAt + dt / 2, laneFrom: x, laneTo: x });
+  Object.assign(target, { z: 5500, speed: speed + 8 });
+  Object.assign(player, { x, z: target.z - bumperGap - 22, speed: config.maxSpeed });
+  state.events.length = 0;
+  simulation.step(state, throttle, dt);
+  assert.deepEqual([...state.events], ["brakeWarning"]);
+  assert.equal(boss.brakeWarning, brakeCheck.warningDuration);
+  return state;
+}
+
+test("a same-lane brake check telegraphs, rebounds once, and lets normal hits resume", () => {
+  const state = startCabWarning();
+  const { brakeCheck, oil } = config.encounter.secondPhase;
+  const { boss, player, target } = state;
+  const { elapsed, boss: { hp } } = state;
+  // Force the oil schedule into the same window and verify that it waits.
+  boss.nextOilAt = brakeCheck.firstAt;
+  while (boss.brakeWarning > 0 && state.elapsed < elapsed + brakeCheck.warningDuration + 2 * dt) {
+    simulation.step(state, throttle, dt);
+    assert.equal(boss.oilWarning, 0);
+  }
+  assert.ok(state.elapsed - elapsed >= brakeCheck.warningDuration - dt);
+  assert.equal(boss.brakeActive, brakeCheck.activeDuration);
+  assert.deepEqual([...state.events], ["brakeWarning", "brakeCheck"]);
+  while (boss.brakeActive > 0 && !state.events.includes("brakeCounter")) {
+    simulation.step(state, throttle, dt);
+    assert.equal(boss.oilWarning, 0);
+  }
+  assert.ok(target.speed < config.encounter.secondPhase.speed + 8);
+  assert.equal(player.speed, target.speed - brakeCheck.rebound);
+  assert.equal(boss.brakeActive, 0);
+  assert.equal(boss.brakeRecovery, brakeCheck.recoveryDuration);
+  assert.equal(boss.hp, hp);
+  assert.equal(boss.brakeAttempts, 1);
+  assert.deepEqual([...state.events], ["brakeWarning", "brakeCheck", "brakeCounter"]);
+  boss.nextOilAt = oil.firstAt;
+  const clearance = (config.vehicles.player.length + config.vehicles.targetCab.length) / 2;
+  for (let frame = 0; frame < 5 / dt && !state.events.includes("bossHit"); frame += 1) {
+    simulation.step(state, throttle, dt);
+    assert.ok(target.z - player.z >= clearance - 1e-8);
+    if (boss.brakeRecovery > 0) assert.equal(boss.oilWarning, 0);
+  }
+  assert.ok(state.events.includes("bossHit"));
+  assert.equal(state.events.filter((event) => event === "brakeCounter").length, 1);
+  assert.equal(state.events.filter((event) => event === "brakeCheck").length, 1);
+  assert.equal(boss.hp, hp - 1);
+});
+
+for (const maneuver of ["change lanes", "slow down"]) {
+  test(`the player can ${maneuver} during the warning and expose the cab`, () => {
+    const state = startCabWarning();
+    const { brakeCheck } = config.encounter.secondPhase;
+    const { boss, player, target } = state;
+    const { timeLeft, hp } = boss;
+    state.mode = "paused";
+    simulation.step(state, throttle, 3);
+    assert.equal(boss.timeLeft, timeLeft);
+    assert.equal(boss.brakeWarning, brakeCheck.warningDuration);
+    state.mode = "running";
+    const oppositeLane = -Math.sign(target.x) * 3;
+    for (let frame = 0; frame < 2 / dt && boss.brakeWarning > 0; frame += 1) {
+      const steer = Math.abs(oppositeLane - player.x) < 0.22 ? 0 : Math.sign(oppositeLane - player.x);
+      const input = maneuver === "change lanes" ? { ...throttle, steer } : { throttle: 0, brake: 0.65, steer: 0 };
+      simulation.step(state, input, dt);
+    }
+    assert.equal(boss.brakeWarning, 0);
+    assert.equal(boss.brakeActive, 0);
+    assert.equal(boss.brakeRecovery, brakeCheck.recoveryDuration);
+    assert.equal(boss.hp, hp);
+    assert.deepEqual([...state.events], ["brakeWarning"]);
+  });
 }
 
 test("detachment releases one trailer and starts a fresh cab encounter after the cutscene", () => {
@@ -140,6 +236,8 @@ test("detachment releases one trailer and starts a fresh cab encounter after the
   assert.equal(state.boss.cooldown, 0);
   assert.equal(state.boss.oilAttempts, 0);
   assert.equal(state.boss.oilDrops, 0);
+  assert.equal(state.boss.brakeAttempts, 0);
+  assert.equal(state.boss.brakeWarning, 0);
   assert.equal(state.boss.laneFrom, state.target.x);
 
   state.mode = "paused";
@@ -176,6 +274,8 @@ test("missing the approach deadline or the cab timer allows a fresh Stage 3 atte
   assert.equal(retry.boss.phase, 1);
   assert.equal(retry.boss.hp, 9);
   assert.equal(retry.boss.timeLeft, config.encounter.duration);
+  assert.equal(retry.boss.brakeAttempts, 0);
+  assert.equal(retry.boss.nextBrakeAt, Infinity);
   assert.equal(retry.trailer, null);
   assert.equal(retry.failure, null);
   assert.deepEqual(retry.target, config.target);

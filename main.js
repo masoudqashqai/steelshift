@@ -377,13 +377,18 @@
     const engagementMessage = boss.phase === 2 ? "Catch the cab" :
       state.stageIndex === 0 ? "Boss engaged" : stage.bossName;
     let cue = boss.engagedCue > 0 ? engagementMessage : "";
+    if (boss.brakeRecovery > 0) cue = "Cab exposed";
     if (boss.warning < 0) cue = "← Swerve left";
     if (boss.warning > 0) cue = "Swerve right →";
     if (boss.oilWarning > 0) cue = "Oil drop ahead";
-    showCue(state.mode === "running" ? cue : "");
+    if (boss.brakeWarning > 0) cue = "Brake check · change lanes";
+    if (boss.brakeActive > 0) cue = "Cab braking";
+    const driving = state.mode === "running";
+    showCue(driving ? cue : "", driving && (boss.brakeWarning > 0 || boss.brakeActive > 0));
   }
 
-  function showCue(cue) {
+  function showCue(cue, brakeCheck = false) {
+    encounterCue.classList.toggle("is-brake-check", brakeCheck);
     if (encounterCue.textContent === cue) return;
     encounterCue.textContent = cue;
     encounterCue.hidden = !cue;

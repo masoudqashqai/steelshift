@@ -1942,7 +1942,7 @@
       }
     }
 
-    if (coastal && state.boss.oilWarning > 0) {
+    if (state.boss.oilWarning > 0) {
       const lane = state.boss.oilLane;
       if (Number.isFinite(lane) && Math.floor(state.elapsed * 7) % 2 === 0) {
         for (let z = state.player.z + 12; z < state.player.z + 34; z += 6) {
@@ -2103,26 +2103,54 @@
     }
   }
 
-  function drawTargetEffects(context, state, x, top, w, h) {
+  function drawLamp(context, [x, y], bounds, art, lampWidth, lampHeight, color) {
+    const { left, top, w, h } = bounds;
+    const scaleX = w / art.width;
+    const scaleY = h / art.height;
+    const x1 = Math.round(left + (x - lampWidth / 2) * scaleX);
+    const y1 = Math.round(top + (y - lampHeight / 2) * scaleY);
+    const x2 = Math.round(left + (x + lampWidth / 2) * scaleX);
+    const y2 = Math.round(top + (y + lampHeight / 2) * scaleY);
+    rectangle(context, color, x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
+  }
+
+  function drawTargetEffects(context, state, bounds, art, sprite) {
     const { boss, elapsed } = state;
+    const { left, top, w, h } = bounds;
+    const center = left + Math.round(w / 2);
     const unit = Math.max(0.7, w / 30);
-    if (boss.hp < encounter.health && boss.hp <= Math.max(1, Math.floor(encounter.health * 0.4))) {
+    const health = boss.phase === 2 ? encounter.secondPhase.health : encounter.health;
+    if (boss.hp <= Math.max(1, Math.floor(health * 0.4))) {
       const heavy = boss.hp <= 1;
       const count = heavy ? 6 : 2;
       const rise = boss.disabled ? 30 : heavy ? 25 : 11;
       const smokeColors = ["#493e3a", "#61534a", "#75685a", "#968575"];
+      const exhaust = sprite?.exhaust;
+      const originX = exhaust ? left + exhaust[0] * w / art.width : center + 5 * unit;
+      const originY = exhaust ? top + exhaust[1] * h / art.height : top + h * 0.34;
+      const drift = exhaust && exhaust[0] < art.width / 2 ? -1 : 1;
       for (let index = count - 1; index >= 0; index--) {
         const phase = (elapsed * 2.8 + index / count) % 1;
-        const y = top + h * 0.34 - (3 + phase * rise) * unit;
-        const dx = (5 + phase * 14 + Math.sin(elapsed * 6 + index) * 2) * unit;
+        const y = originY - (3 + phase * rise) * unit;
+        const dx = drift * (phase * 14 + Math.sin(elapsed * 6 + index) * 2) * unit;
         const size = (heavy ? 4 + phase * 10 : 2 + phase * 4) * unit;
-        rectangle(context, smokeColors[Math.floor(phase * 4)], x + dx - size / 2, y, size, size * 0.58);
-        rectangle(context, smokeColors[Math.floor(phase * 4)], x + dx - size * 0.3, y - size * 0.22, size * 0.56, size * 0.24);
+        rectangle(context, smokeColors[Math.floor(phase * 4)], originX + dx - size / 2, y, size, size * 0.58);
+        rectangle(context, smokeColors[Math.floor(phase * 4)], originX + dx - size * 0.3, y - size * 0.22, size * 0.56, size * 0.24);
       }
     }
-    if (boss.warning && Math.floor(elapsed * 12) % 2 === 0) {
-      const side = boss.warning;
-      rectangle(context, "#ffcf70", x + w * side * 0.33 - unit, top + h * 0.66, 3 * unit, 2 * unit);
+    if (boss.disabled) return;
+    const blink = Math.floor(elapsed * 5) % 2 === 0;
+    if (sprite?.signals) {
+      if (sprite.brakes && (boss.brakeActive > 0 || (boss.brakeWarning > 0 && blink))) {
+        drawLamp(context, sprite.brakes.left, bounds, art, 5, 2, "#ff8c70");
+        drawLamp(context, sprite.brakes.right, bounds, art, 5, 2, "#ff8c70");
+      }
+      if (boss.warning && blink) {
+        const lens = boss.warning < 0 ? sprite.signals.left : sprite.signals.right;
+        drawLamp(context, lens, bounds, art, 2, 1, "#ffe09b");
+      }
+    } else if (boss.warning && Math.floor(elapsed * 12) % 2 === 0) {
+      rectangle(context, "#ffcf70", center + w * boss.warning * 0.33 - unit, top + h * 0.66, 3 * unit, 2 * unit);
     }
   }
 
@@ -2170,7 +2198,8 @@
       const damage = cab && boss.phase === 1 ? 0 : health - boss.hp;
       const sprite = tankerArt ? (cab ? tankerArt.cab : tankerArt.rig) : { frames: targetCars, bumperRow: targetBumperRow };
       objects.push({ ...state.target, z: state.target.z - dimensions.length / 2,
-        art: sprite.frames[damage], meters: dimensions.width, target: true, bumperRow: sprite.bumperRow });
+        art: sprite.frames[damage], meters: dimensions.width, target: true, bumperRow: sprite.bumperRow,
+        targetSprite: sprite });
     }
     if (state.trailer && onScreen(state.trailer)) {
       objects.push({ ...state.trailer, z: state.trailer.z - state.trailer.length / 2,
@@ -2187,9 +2216,19 @@
     }
 
     objects.sort((a, b) => b.z - a.z);
-    for (const { z, x, meters, art, target, smooth, bounds, bumperRow } of objects) {
-      const { left, top, w, h } = bounds ?? (art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, bumperRow));
+    for (const { z, x, meters, art, target, targetSprite, smooth, bounds, bumperRow } of objects) {
+      const spritePosition = bounds ?? (art === dryPole ? poleBounds.get(z) : spriteBounds(project(z), x, meters, art, bumperRow));
+      const { left, top, w, h } = spritePosition;
       if (w < 1 || h < 1 || left + w < 0 || left > width) continue;
+      if (targetSprite?.signals && w >= 6) {
+        const roadContact = top + Math.round(h * bumperRow / art.height);
+        const spread = Math.max(1, w * 0.06);
+        context.globalAlpha = 0.38;
+        polygon(context, "#1a1b21", left, roadContact, left + w * 0.14, roadContact - spread,
+          left + w * 0.86, roadContact - spread, left + w, roadContact,
+          left + w * 0.88, roadContact + spread, left + w * 0.12, roadContact + spread);
+        context.globalAlpha = 1;
+      }
       if (smooth) context.imageSmoothingEnabled = true;
       if (bounds) {
         const visibleWidth = Math.min(width, left + w) - Math.max(0, left);
@@ -2202,7 +2241,9 @@
       if (smooth) context.imageSmoothingEnabled = false;
       if (target) {
         const centerX = left + Math.round(w / 2);
-        if (state.phase === "boss" && !(state.split && state.trailer)) drawTargetEffects(context, state, centerX, top, w, h);
+        if (state.phase === "boss" && !(state.split && state.trailer)) {
+          drawTargetEffects(context, state, spritePosition, art, targetSprite);
+        }
         if (state.mode !== "detaching" && !state.boss.disabled && z - state.player.z < 240) {
           polygon(context, "#713c37", centerX - 5, top - 8, centerX + 5, top - 8, centerX, top - 2);
           polygon(context, "#f2bd72", centerX - 3, top - 7, centerX + 3, top - 7, centerX, top - 4);

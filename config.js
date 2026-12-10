@@ -145,6 +145,19 @@
     { start: 6130, end: 6810, transition: 180, curve: 0.3 },
   ]);
 
+  const marounOil = {
+    maxDrops: 3,
+    firstAt: 8,
+    interval: 13,
+    warningDuration: 1.6,
+    maxWindup: 3.5,
+    clearance: 12,
+    width: 3.4,
+    length: 12,
+    speedFactor: 0.93,
+    slipDuration: 0.75,
+  };
+
   const stageThree = stage({
     title: "Maroun Pass",
     location: "Zagros • Khuzestan to Gachsaran",
@@ -161,18 +174,26 @@
       range: 40,
       duration: 66,
       health: 9,
-      secondPhase: { health: 9, duration: 64, speed: 47, cutsceneDuration: 3.4 },
-      oil: {
-        maxDrops: 3,
-        firstAt: 8,
-        interval: 13,
-        warningDuration: 1.6,
-        maxWindup: 3.5,
-        clearance: 12,
-        width: 3.4,
-        length: 12,
-        speedFactor: 0.93,
-        slipDuration: 0.75,
+      oil: marounOil,
+      secondPhase: {
+        health: 9,
+        duration: 64,
+        speed: 47,
+        cutsceneDuration: 3.4,
+        oil: { ...marounOil, maxDrops: 1, firstAt: 20 },
+        brakeCheck: {
+          maxChecks: 2,
+          firstAt: 8.5,
+          interval: 16,
+          warningDuration: 1.25,
+          activeDuration: 0.65,
+          recoveryDuration: 1.65,
+          range: 35,
+          alignment: 1.55,
+          speedDrop: 8,
+          recoverySpeedDrop: 4,
+          rebound: 3,
+        },
       },
     },
     vehicles: {
