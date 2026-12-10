@@ -20,6 +20,8 @@ Follow the coastal road past oil rigs, pipelines, tank farms, and Persian signs.
 
 ### Maroun Pass
 
+![The S-91 GT closing in on the Maroun Hauler's detached cab in the Zagros mountains](docs/screenshots/maroun-pass.png)
+
 Follow the Zagros road from Khuzestan toward Gachsaran. Cross the bridge above the Maroun River gorge downstream of a hydroelectric dam, pass steel lattice oil derricks, and take the right-lane ramp over a mountain service road. Get within 40 meters of the Maroun Hauler by the 3.92 km checkpoint. Land nine hits in 66 seconds, then stay with the cab after it drops the tanker. The cab takes nine more hits in 64 seconds. The cab carries one oil spill and two spike strips. Watch the marked lane and steer clear before each drop. Hitting a strip costs speed and reduces acceleration for three seconds. [Maroun River and reservoir reference](https://www.mdpi.com/2073-4441/12/3/814)
 
 ## How to play
