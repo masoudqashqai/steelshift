@@ -38,18 +38,10 @@
       sideEscapeCooldown: 0,
       laneFrom: x,
       laneTo: -x,
-      oilWarning: 0,
-      oilLane: x,
-      oilDrops: 0,
-      oilAttempts: 0,
-      oilWindup: 0,
-      oilPreparing: false,
-      nextOilAt: encounter.oil?.firstAt ?? Infinity,
-      brakeWarning: 0,
-      brakeActive: 0,
-      brakeRecovery: 0,
-      brakeAttempts: 0,
-      nextBrakeAt: encounter.brakeCheck?.firstAt ?? Infinity,
+      pendingDrop: null,
+      dropSchedule: ["oil", "spikes"].filter((type) => encounter[type]).map((type) => ({
+        type, remaining: encounter[type].maxDrops, nextAt: encounter[type].firstAt,
+      })),
     };
   }
 
@@ -62,7 +54,7 @@
       phase: "approach",
       player: {
         x: 0, z: 0, speed: 0, steer: 0, braking: false, offRoad: false, hitTimer: 0, roughTimer: 0, slipTimer: 0,
-        airTime: 0, airHeight: 0, rampUsed: false,
+        punctureTimer: 0, airTime: 0, airHeight: 0, rampUsed: false,
       },
       target: { ...config.target },
       trucks: config.trucks.map((truck) => ({ ...truck })),
@@ -93,7 +85,8 @@
     const segment = config.segments[Math.floor(player.z / config.segmentLength)];
     const curve = segment?.curve ?? 0;
     const drag = 1.2 + player.speed * 0.045;
-    const engine = input.throttle * (12.5 - 4.1 * Math.min(1, speedRatio));
+    const torque = player.punctureTimer > 0 ? 0.45 : 1;
+    const engine = input.throttle * torque * (12.5 - 4.1 * Math.min(1, speedRatio));
     const braking = input.brake * 19;
     const terrainDrag = player.offRoad ? Math.max(0, player.speed - 18) * 0.82 : 0;
     const speedLimit = config.maxSpeed + speedBonus;
@@ -200,10 +193,12 @@
       state.events.push("boost");
     }
     for (const hazard of state.hazards) {
-      if (hazard.triggered || !crossesArea(player, previousX, previousZ, hazard)) continue;
+      const footprint = hazard.type === "spikes" ? config.vehicles.player : undefined;
+      if (hazard.triggered || !crossesArea(player, previousX, previousZ, hazard, footprint)) continue;
       hazard.triggered = true;
       player.roughTimer = 0.62;
       if (hazard.slipDuration) player.slipTimer = hazard.slipDuration;
+      if (hazard.punctureDuration) player.punctureTimer = hazard.punctureDuration;
       player.speed *= hazard.speedFactor;
       state.events.push(hazard.type);
     }
@@ -217,41 +212,6 @@
     boss.laneFrom = target.x;
     boss.laneTo = target.x > 0 ? -Math.abs(config.target.x) : Math.abs(config.target.x);
     state.events.push("engage");
-  }
-
-  function advanceBossBrake(state, check, encounterTime, bumperGap, lateralGap, dt) {
-    const { boss, player, target } = state;
-    boss.brakeRecovery = Math.max(0, boss.brakeRecovery - dt);
-    if (boss.brakeActive > 0) {
-      boss.brakeActive = Math.max(0, boss.brakeActive - dt);
-      if (boss.brakeActive === 0) boss.brakeRecovery = check.recoveryDuration;
-      return;
-    }
-
-    const linedUp = lateralGap <= check.alignment && player.airTime === 0;
-    const inRange = bumperGap > 1.5 && bumperGap <= check.range;
-    if (boss.brakeWarning > 0) {
-      boss.brakeWarning = Math.max(0, boss.brakeWarning - dt);
-      if (boss.brakeWarning > 0) return;
-      if (linedUp && inRange && player.speed >= target.speed - 3) {
-        boss.brakeActive = check.activeDuration;
-        state.events.push("brakeCheck");
-      } else {
-        boss.brakeRecovery = check.recoveryDuration;
-      }
-      return;
-    }
-
-    if (!linedUp || !inRange || boss.brakeRecovery > 0 || boss.oilPreparing ||
-      boss.brakeAttempts >= check.maxChecks || encounterTime < boss.nextBrakeAt ||
-      boss.timeLeft <= check.warningDuration + check.activeDuration) return;
-    // Leave room for the warning even when the driver approaches on Boost.
-    const closingSpeed = Math.max(0, player.speed - target.speed);
-    if (bumperGap < 2 + closingSpeed * check.warningDuration) return;
-    boss.brakeWarning = check.warningDuration;
-    boss.brakeAttempts += 1;
-    boss.nextBrakeAt = encounterTime + check.interval;
-    state.events.push("brakeWarning");
   }
 
   function advanceTarget(state, previousX, previousZ, dt) {
@@ -279,11 +239,6 @@
       const gap = target.z - previousZ;
       const lateralGap = Math.abs((previousX + player.x) / 2 - target.x);
       const outsideLane = smooth(clamp((lateralGap - 1.45) / 0.65, 0, 1));
-      const brakeCheck = encounter.brakeCheck;
-      if (brakeCheck) {
-        const bumperGap = gap - (config.vehicles.player.length + targetDimensions(state, config).length) / 2;
-        advanceBossBrake(state, brakeCheck, encounterTime, bumperGap, lateralGap, dt);
-      }
       // A side impact opens a temporary gap before the next flank opportunity.
       const recovery = Math.max(0, boss.cooldown - hitCooldown) / (sideRecoveryTime - hitCooldown);
       const desiredGap = flankGap + 5 * recovery;
@@ -294,17 +249,15 @@
         // Clear a soft flank contact even while the player keeps steering inward.
         goal = Math.max(goal, Math.min(config.maxSpeed + config.boost.speedBonus + 10, player.speed + 10));
       }
-      if (boss.oilPreparing) {
-        // The announced oil attack opens a gap before leaving a trail in one lane.
-        const oilPace = clamp(player.speed + (40 - gap) * 1.8,
+      if (boss.pendingDrop) {
+        // Open a gap so the announced drop lands ahead of the player.
+        const dropPace = clamp(player.speed + (40 - gap) * 1.8,
           rearCruiseSpeed, Math.min(90, player.speed + 14));
-        goal = Math.max(goal, oilPace);
+        goal = Math.max(goal, dropPace);
       }
-      if (boss.brakeActive > 0) goal -= brakeCheck.speedDrop * (1 - outsideLane);
-      if (boss.brakeRecovery > 0) goal -= brakeCheck.recoverySpeedDrop * (1 - outsideLane);
       const urgency = outsideLane * smooth(clamp((10 - gap) / 8, 0, 1));
       const closingSpeed = Math.max(0, player.speed - target.speed);
-      const accelerate = boss.sideEscape > 0 ? 48 : boss.oilPreparing ? 40 :
+      const accelerate = boss.sideEscape > 0 ? 48 : boss.pendingDrop ? 40 :
         boss.stagger > 0 && outsideLane < 0.5 ? 2 : 28 + Math.min(80, closingSpeed * 2.6) * urgency;
       const decelerate = boss.stagger > 0 ? 8 : 26;
       target.speed += clamp(goal - target.speed, -decelerate * dt, accelerate * dt);
@@ -313,45 +266,41 @@
     if (state.phase === "approach") target.z = Math.min(config.engagementDeadline, target.z);
   }
 
-  function advanceBossOil(state, dt) {
+  function advanceBossDrops(state, dt) {
+    const { boss, player, target } = state;
+    if (state.phase !== "boss" || boss.disabled || !boss.dropSchedule.length) return;
     const config = stageConfig(state);
     const encounter = encounterFor(state, config);
-    const oil = encounter.oil;
-    const { boss, player, target } = state;
-    if (!oil || state.phase !== "boss" || boss.disabled ||
-      boss.brakeWarning > 0 || boss.brakeActive > 0 || boss.brakeRecovery > 0) return;
-    const encounterTime = encounter.duration - boss.timeLeft;
-    if (!boss.oilPreparing && boss.oilAttempts < oil.maxDrops && encounterTime >= boss.nextOilAt &&
-      boss.timeLeft > oil.warningDuration) {
-      boss.oilPreparing = true;
-      boss.oilWarning = oil.warningDuration;
-      boss.oilWindup = 0;
-      boss.oilLane = target.x;
-      boss.oilAttempts += 1;
-      state.events.push("oilWarning");
+    const time = encounter.duration - boss.timeLeft;
+    if (!boss.pendingDrop) {
+      const due = boss.dropSchedule.find(({ type, remaining, nextAt }) =>
+        remaining > 0 && time >= nextAt && boss.timeLeft > encounter[type].warningDuration);
+      if (!due) return;
+      boss.pendingDrop = { type: due.type, x: target.x, elapsed: 0 };
+      state.events.push(due.type + "Warning");
     }
-    if (!boss.oilPreparing) return;
-    boss.oilWindup += dt;
-    boss.oilWarning = Math.max(0.1, oil.warningDuration - boss.oilWindup);
-    const oilFront = target.z - targetDimensions(state, config).length / 2;
-    const oilRear = oilFront - oil.length;
-    const safe = oilRear >= player.z + config.vehicles.player.length / 2 + oil.clearance;
-    if (boss.oilWindup >= oil.warningDuration && safe) {
+
+    const drop = boss.pendingDrop;
+    const rules = encounter[drop.type];
+    drop.elapsed += dt;
+    if (drop.elapsed < rules.warningDuration) return;
+    const front = target.z - targetDimensions(state, config).length / 2;
+    const back = front - rules.length;
+    const clear = back >= player.z + config.vehicles.player.length / 2 + rules.clearance;
+    if (clear) {
       state.hazards.push({
-        type: "oil", source: "boss", x: boss.oilLane,
-        z: (oilFront + oilRear) / 2,
-        width: oil.width, length: oil.length,
-        speedFactor: oil.speedFactor, slipDuration: oil.slipDuration,
-        triggered: false,
+        type: drop.type, source: "boss", x: drop.x, z: (front + back) / 2,
+        width: rules.width, length: rules.length, speedFactor: rules.speedFactor,
+        slipDuration: rules.slipDuration, punctureDuration: rules.punctureDuration, triggered: false,
       });
-      boss.oilDrops += 1;
-      state.events.push("oilDrop");
-    } else if (boss.oilWindup < oil.maxWindup) {
+      state.events.push(drop.type + "Drop");
+    } else if (drop.elapsed < (rules.maxWindup ?? Infinity)) {
       return;
     }
-    boss.oilPreparing = false;
-    boss.oilWarning = 0;
-    boss.nextOilAt = encounterTime + oil.interval;
+    const slot = boss.dropSchedule.find(({ type }) => type === drop.type);
+    slot.remaining -= 1;
+    slot.nextAt = time + rules.interval;
+    boss.pendingDrop = null;
   }
 
   function damageBoss(state, sideHit) {
@@ -369,11 +318,7 @@
 
     if (boss.hp === 0) {
       boss.warning = 0;
-      boss.oilWarning = 0;
-      boss.oilPreparing = false;
-      boss.brakeWarning = 0;
-      boss.brakeActive = 0;
-      boss.brakeRecovery = 0;
+      boss.pendingDrop = null;
       if (boss.phase === 1 && stageConfig(state).encounter.secondPhase) {
         state.mode = "detaching";
         state.split = { time: 0, player: { ...player }, target: { ...target } };
@@ -434,14 +379,7 @@
       player.x = clamp(target.x + direction * sideClearance, -shoulderLimit, shoulderLimit);
     }
 
-    if (newContact && boss.brakeActive > 0 && rearHit) {
-      const check = encounterFor(state, config).brakeCheck;
-      boss.brakeActive = 0;
-      boss.brakeRecovery = check.recoveryDuration;
-      player.speed = Math.min(player.speed, Math.max(0, target.speed - check.rebound));
-      player.hitTimer = Math.max(0.28, player.hitTimer);
-      state.events.push("brakeCounter");
-    } else if (newContact && boss.cooldown === 0 && (rearHit || crossingSide)) {
+    if (newContact && boss.cooldown === 0 && (rearHit || crossingSide)) {
       if (crossingSide) {
         const overlapRear = Math.max(-targetHalfLength, contactEnd - playerHalfLength);
         const overlapFront = Math.min(targetHalfLength, contactEnd + playerHalfLength);
@@ -545,12 +483,13 @@
     player.hitTimer = Math.max(0, player.hitTimer - duration);
     player.roughTimer = Math.max(0, player.roughTimer - duration);
     player.slipTimer = Math.max(0, player.slipTimer - duration);
+    player.punctureTimer = Math.max(0, player.punctureTimer - duration);
     player.braking = input.brake > 0;
     drive(player, input, duration, speedBonus, config);
     const airborneStep = advanceRamp(state, previousX, previousZ, duration);
     state.boostTime = Math.max(0, state.boostTime - duration);
     advanceTarget(state, previousX, previousZ, duration);
-    advanceBossOil(state, duration);
+    advanceBossDrops(state, duration);
     for (const truck of trucks) {
       truck.z += truck.speed * duration;
       if (!airborneStep) resolveTrafficContact(state, truck, config.vehicles.truck, "truckHit", previousX, previousZ);

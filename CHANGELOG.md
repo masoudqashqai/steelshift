@@ -1,5 +1,10 @@
 # Changelog
 
+## V3.4
+
+- Rebuilt the detached Maroun Hauler as a straight rear view with a centered cab, fifth wheel and dual rear tires.
+- Replaced the cab's brake check with two spike-strip drops alongside its oil attack. The cab marks the lane before each drop. Hitting a strip costs speed and reduces acceleration for three seconds.
+
 ## V3.3.1
 
 - Corrected the shape of the Maroun Hauler's rear cab window in the second phase of Stage 3.

@@ -436,6 +436,16 @@
     box("#bd8690", 40, 28, 7, 1);
   });
 
+  const spikeStrip = makeArt(44, 9, (box, poly) => {
+    box("#292c34", 0, 5, 44, 4);
+    box("#bd5c4c", 1, 6, 42, 2);
+    for (let x = 2; x < 42; x += 6) {
+      poly("#626f74", x, 6, x + 3, 0, x + 5, 6);
+      poly("#e0dbc2", x, 6, x + 3, 0, x + 2, 6);
+      box("#f2c77f", x, 7, 3, 1);
+    }
+  });
+
   const droppedSteel = makeArt(64, 29, (box, poly) => {
     poly("#502c31", 1, 21, 16, 15, 59, 15, 64, 24, 54, 28, 5, 28);
     poly("#3c464b", 0, 17, 14, 7, 31, 10, 29, 20, 18, 26, 0, 23);
@@ -1942,12 +1952,13 @@
       }
     }
 
-    if (state.boss.oilWarning > 0) {
-      const lane = state.boss.oilLane;
+    if (state.boss.pendingDrop) {
+      const { x: lane, type } = state.boss.pendingDrop;
+      const warningColor = type === "spikes" ? "#ff8e72" : "#e9bd7a";
       if (Number.isFinite(lane) && Math.floor(state.elapsed * 7) % 2 === 0) {
         for (let z = state.player.z + 12; z < state.player.z + 34; z += 6) {
-          band("#e9bd7a", lane - 1.65, 0.1, z, z + 3);
-          band("#e9bd7a", lane + 1.65, 0.1, z, z + 3);
+          band(warningColor, lane - 1.65, 0.1, z, z + 3);
+          band(warningColor, lane + 1.65, 0.1, z, z + 3);
         }
       }
     }
@@ -1970,6 +1981,10 @@
           const left = Math.round(point.x + x * point.scale - w / 2);
           if (w >= 1) context.drawImage(spill, 0, row, spill.width, 1, left, top, w, rows);
         }
+        continue;
+      }
+      if (type === "spikes") {
+        band("#423639", x, span, start, end);
         continue;
       }
       if (type === "steelSpill") {
@@ -2141,10 +2156,6 @@
     if (boss.disabled) return;
     const blink = Math.floor(elapsed * 5) % 2 === 0;
     if (sprite?.signals) {
-      if (sprite.brakes && (boss.brakeActive > 0 || (boss.brakeWarning > 0 && blink))) {
-        drawLamp(context, sprite.brakes.left, bounds, art, 5, 2, "#ff8c70");
-        drawLamp(context, sprite.brakes.right, bounds, art, 5, 2, "#ff8c70");
-      }
       if (boss.warning && blink) {
         const lens = boss.warning < 0 ? sprite.signals.left : sprite.signals.right;
         drawLamp(context, lens, bounds, art, 2, 1, "#ffe09b");
@@ -2209,10 +2220,10 @@
       if (!pad.collected && onScreen(pad)) objects.push({ ...pad, art: boostIcon, meters: 2.25 });
     }
     for (const hazard of state.hazards) {
-      if (hazard.type !== "steelSpill") continue;
+      if (hazard.type !== "steelSpill" && hazard.type !== "spikes") continue;
       const z = hazard.z - hazard.length / 2;
-      const pile = { z, x: hazard.x, art: droppedSteel, meters: hazard.width };
-      if (onScreen(pile)) objects.push(pile);
+      const art = hazard.type === "spikes" ? spikeStrip : droppedSteel;
+      if (onScreen({ z })) objects.push({ z, x: hazard.x, art, meters: hazard.width });
     }
 
     objects.sort((a, b) => b.z - a.z);

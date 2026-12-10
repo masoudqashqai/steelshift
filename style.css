@@ -201,7 +201,7 @@ canvas:focus { outline: none; }
   white-space: nowrap;
 }
 
-.encounter-cue.is-brake-check {
+.encounter-cue.is-spike-warning {
   border-color: #ef806a;
   background: #422622f5;
   color: #ffe4cf;

@@ -58,7 +58,7 @@ for (const optionalTraps of [false, true]) {
         hazard.z + hazard.length / 2 > state.player.z &&
         hazard.z - hazard.length / 2 - state.player.z < 80);
       if (hazard && Math.abs(hazard.x - aim) < 2.6) aim = hazard.x > 0 ? -3 : 3;
-      if (state.boss.oilWarning > 0) aim = state.boss.oilLane > 0 ? -3 : 3;
+      if (state.boss.pendingDrop) aim = state.boss.pendingDrop.x > 0 ? -3 : 3;
       const eventCount = state.events.length;
       tick(Math.abs(aim - state.player.x) < 0.22 ? 0 : Math.sign(aim - state.player.x));
       for (const event of state.events.slice(eventCount)) {
