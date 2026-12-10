@@ -1,5 +1,9 @@
 # Changelog
 
+## V3.3.1
+
+- Corrected the shape of the Maroun Hauler's rear cab window in the second phase of Stage 3.
+
 ## V3.3
 
 - Redrew the Maroun Hauler's detached cab with a deeper chassis, twin rear tires, and progressive damage.
